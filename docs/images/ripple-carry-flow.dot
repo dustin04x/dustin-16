@@ -1,0 +1,55 @@
+digraph ripple_carry_flow {
+  graph [bgcolor="#0d1117",
+         rankdir=LR, labelloc="t", fontsize=20, fontname="monospace",
+         nodesep=0.6, ranksep=1.1, splines=true, pad=0.5,
+         fontcolor="#c9d1d9",
+         label="Carry Propagation — 4-Bit Ripple-Carry Adder\ncarry_in at bit 0 ripples through FA0..FA3 to carry_out"];
+  node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
+         fontname="monospace", fontsize=13, penwidth=1.6];
+  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="monospace", fontsize=11, arrowsize=0.8];
+
+  /* ---- Carry chain (the propagation spine) ---- */
+  carry_in  [shape=oval, label="carry_in",  fontcolor="#ffd33d", color="#ffd33d"];
+  fa0 [label="FA0\n(full adder bit 0)"];
+  fa1 [label="FA1\n(full adder bit 1)"];
+  fa2 [label="FA2\n(full adder bit 2)"];
+  fa3 [label="FA3\n(full adder bit 3)"];
+  carry_out [shape=oval, label="carry_out", fontcolor="#ffd33d", color="#ffd33d"];
+
+  /* bold amber carry edges — direction toward more significant stage */
+  carry_in -> fa0  [label="carry_in",  color="#ffd33d", fontcolor="#ffd33d", penwidth=2.6];
+  fa0 -> fa1 [label="carry[0]", color="#ffd33d", fontcolor="#ffd33d", penwidth=2.6];
+  fa1 -> fa2 [label="carry[1]", color="#ffd33d", fontcolor="#ffd33d", penwidth=2.6];
+  fa2 -> fa3 [label="carry[2]", color="#ffd33d", fontcolor="#ffd33d", penwidth=2.6];
+  fa3 -> carry_out [label="carry_out", color="#ffd33d", fontcolor="#ffd33d", penwidth=2.6];
+
+  /* ---- Operand bits feeding into each FA ---- */
+  a0 [shape=parallelogram, label="a0"];
+  b0 [shape=parallelogram, label="b0"];
+  a1 [shape=parallelogram, label="a1"];
+  b1 [shape=parallelogram, label="b1"];
+  a2 [shape=parallelogram, label="a2"];
+  b2 [shape=parallelogram, label="b2"];
+  a3 [shape=parallelogram, label="a3"];
+  b3 [shape=parallelogram, label="b3"];
+
+  edge [constraint=false, color="#7c8393", fontcolor="#7c8393"];
+  a0 -> fa0; b0 -> fa0;
+  a1 -> fa1; b1 -> fa1;
+  a2 -> fa2; b2 -> fa2;
+  a3 -> fa3; b3 -> fa3;
+
+  /* ---- Sum bits leaving each FA ---- */
+  s0 [shape=parallelogram, label="sum[0]"];
+  s1 [shape=parallelogram, label="sum[1]"];
+  s2 [shape=parallelogram, label="sum[2]"];
+  s3 [shape=parallelogram, label="sum[3]"];
+
+  fa0 -> s0; fa1 -> s1; fa2 -> s2; fa3 -> s3;
+
+  /* ---- Vertical grouping: each FA with its operands/sum ---- */
+  { rank=same; a0; b0; fa0; s0; }
+  { rank=same; a1; b1; fa1; s1; }
+  { rank=same; a2; b2; fa2; s2; }
+  { rank=same; a3; b3; fa3; s3; }
+}

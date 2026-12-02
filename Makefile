@@ -1,0 +1,97 @@
+# Makefile for the dustin-16 4-bit ripple-carry adder
+#
+# This file automates the common jobs for the adder project:
+#   * compiling + simulating the design,
+#   * running the 512-case verification test,
+#   * opening the waveform viewer,
+#   * regenerating the diagrams, and
+#   * cleaning up generated files.
+#
+# You run a target by typing `make <target>` in a terminal, for example:
+#   make test-adder4
+#
+# NOTE: The recipes below are written for /bin/sh (the shell make uses).
+# The FISH-shell commands for *you* to type are documented in
+# docs/adder-design.md.
+
+# ---- Tool locations (change these if a tool lives somewhere else) ----
+IVERILOG = iverilog
+VVP      = vvp
+YOSYS    = yosys
+DOT      = dot
+GTKWAVE  = gtkwave
+PYTHON   = python3
+
+# ---- Project paths ----
+BUILD = build
+RTL   = rtl/alu/full_adder.sv rtl/alu/adder_4bit.sv
+TB    = sim/tb_adder_4bit.sv
+
+# ---- Output file names ----
+SIM_OUT       = $(BUILD)/adder_4bit.out
+VCD           = $(BUILD)/adder_4bit.vcd
+BLOCK_DOT     = docs/adder_4bit_block.dot
+BLOCK_SVG     = $(BUILD)/adder_4bit_block.svg
+BLOCK_PDF     = $(BUILD)/adder_4bit_block.pdf
+SYNTH_SVG     = $(BUILD)/adder_4bit_synth.svg
+ARCH_DOT      = docs/images/adder-4bit-architecture.dot
+ARCH_SVG      = docs/images/adder-4bit-architecture.svg
+RIPPLE_DOT    = docs/images/ripple-carry-flow.dot
+RIPPLE_SVG    = docs/images/ripple-carry-flow.svg
+WAVE_SVG      = docs/images/adder-4bit-waveform.svg
+SCHEMATIC_SVG = docs/images/adder-4bit-schematic.svg
+
+# By default, `make` with no target runs the verification test.
+all: test-adder4
+
+# Compile the RTL + testbench, then run the simulation.
+# The testbench writes the VCD waveform and prints a pass/fail summary;
+# it exits nonzero (via $fatal) if any of the 512 cases fail.
+sim-adder4:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT) $(RTL) $(TB)
+	$(VVP) $(SIM_OUT)
+
+# The verification gate: run the simulation, then print a short notice.
+# If the simulation fails, make stops here and the notice is NOT printed.
+test-adder4: sim-adder4
+	@echo "Verification complete: 4-bit adder test finished."
+
+# Regenerate the VCD (by running the sim) and open GTKWave in the background.
+# The trailing `&` lets `make` return immediately instead of blocking.
+wave-adder4: sim-adder4
+	$(GTKWAVE) $(VCD) &
+
+# Regenerate the diagrams:
+#   * the Yosys gate-level schematic (adder_4bit_synth.svg), and
+#   * the hand-authored architectural block diagram (SVG + PDF) from docs/.
+diagram-adder4:
+	mkdir -p $(BUILD)
+	$(YOSYS) -p "read_verilog -sv $(RTL); hierarchy -top dustin16_adder_4bit; proc; opt; show -prefix $(BUILD)/adder_4bit_synth -format svg -colors 2 -width dustin16_adder_4bit"
+	$(DOT) -Tsvg $(BLOCK_DOT) -o $(BLOCK_SVG)
+	$(DOT) -Tpdf $(BLOCK_DOT) -o $(BLOCK_PDF)
+
+# Delete everything in build/ (generated outputs, waveforms, diagrams).
+clean:
+	rm -rf $(BUILD)
+
+# Regenerate the README waveform SVG from the VCD.
+# Renders docs/images/adder-4bit-waveform.svg from build/adder_4bit.vcd
+# using only the Python standard library.
+wave-svg: $(VCD)
+	mkdir -p docs/images
+	$(PYTHON) scripts/vcd_waveform.py
+
+# Regenerate all README images.
+# Depends on diagram-adder4 (so the synth svg exists) and sim-adder4 (so the VCD is fresh).
+# Creates: architectural block diagram, ripple-carry flow, synthesized schematic, waveform.
+images: diagram-adder4 sim-adder4
+	mkdir -p docs/images
+	cp $(SYNTH_SVG) $(SCHEMATIC_SVG)
+	$(DOT) -Tsvg $(ARCH_DOT) -o $(ARCH_SVG)
+	$(DOT) -Tsvg $(RIPPLE_DOT) -o $(RIPPLE_SVG)
+	$(PYTHON) scripts/vcd_waveform.py
+
+# Mark every target above as "phony" so make always runs them, even if a
+# file or directory happens to share the same name.
+.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images

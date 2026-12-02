@@ -1,0 +1,55 @@
+digraph adder_4bit_block {
+  graph [rankdir=LR, labelloc="t", fontsize=20, fontname="Helvetica-Bold",
+         nodesep=0.55, ranksep=1.0, splines=true, pad=0.4,
+         label="4-Bit Ripple-Carry Adder  —  ARCHITECTURAL / STRUCTURAL BLOCK DIAGRAM\n(NOT a gate-level schematic)"];
+  node  [shape=box, style="rounded,filled", fillcolor="#EAF2FB", color="#2C6FB5",
+         fontname="Helvetica", fontsize=13, penwidth=1.4];
+  edge  [color="#444444", fontname="Helvetica", fontsize=11, arrowsize=0.8];
+
+  /* ---- Full-adder stages (the structural blocks) ---- */
+  fa0 [label="Full Adder 0\n(fa0)"];
+  fa1 [label="Full Adder 1\n(fa1)"];
+  fa2 [label="Full Adder 2\n(fa2)"];
+  fa3 [label="Full Adder 3\n(fa3)"];
+
+  /* ---- Carry backbone: the ripple ---- */
+  carry_in  [shape=oval, fillcolor="#FFF3CD", color="#B8860B", label="carry_in"];
+  carry_out [shape=oval, fillcolor="#FFF3CD", color="#B8860B", label="carry_out"];
+
+  carry_in -> fa0 [label="carry_in", fontcolor="#8A6D00", color="#B8860B", penwidth=1.8];
+  fa0 -> fa1 [label="carry[0]", fontcolor="#8A6D00", color="#B8860B", penwidth=1.8];
+  fa1 -> fa2 [label="carry[1]", fontcolor="#8A6D00", color="#B8860B", penwidth=1.8];
+  fa2 -> fa3 [label="carry[2]", fontcolor="#8A6D00", color="#B8860B", penwidth=1.8];
+  fa3 -> carry_out [label="carry_out", fontcolor="#8A6D00", color="#B8860B", penwidth=1.8];
+
+  /* ---- Operand bit inputs (float near their stage, do not disturb the backbone) ---- */
+  a0 [shape=parallelogram, fillcolor="#E8F5E9", color="#2E7D32", label="a0"];
+  a1 [shape=parallelogram, fillcolor="#E8F5E9", color="#2E7D32", label="a1"];
+  a2 [shape=parallelogram, fillcolor="#E8F5E9", color="#2E7D32", label="a2"];
+  a3 [shape=parallelogram, fillcolor="#E8F5E9", color="#2E7D32", label="a3"];
+  b0 [shape=parallelogram, fillcolor="#E8F5E9", color="#2E7D32", label="b0"];
+  b1 [shape=parallelogram, fillcolor="#E8F5E9", color="#2E7D32", label="b1"];
+  b2 [shape=parallelogram, fillcolor="#E8F5E9", color="#2E7D32", label="b2"];
+  b3 [shape=parallelogram, fillcolor="#E8F5E9", color="#2E7D32", label="b3"];
+
+  edge [constraint=false, color="#2E7D32", fontcolor="#2E7D32"];
+  a0 -> fa0; b0 -> fa0;
+  a1 -> fa1; b1 -> fa1;
+  a2 -> fa2; b2 -> fa2;
+  a3 -> fa3; b3 -> fa3;
+
+  /* ---- Sum outputs ---- */
+  s0 [shape=parallelogram, fillcolor="#FDECEA", color="#C0392B", label="sum[0]\n(s0)"];
+  s1 [shape=parallelogram, fillcolor="#FDECEA", color="#C0392B", label="sum[1]\n(s1)"];
+  s2 [shape=parallelogram, fillcolor="#FDECEA", color="#C0392B", label="sum[2]\n(s2)"];
+  s3 [shape=parallelogram, fillcolor="#FDECEA", color="#C0392B", label="sum[3]\n(s3)"];
+
+  edge [color="#C0392B", fontcolor="#C0392B"];
+  fa0 -> s0; fa1 -> s1; fa2 -> s2; fa3 -> s3;
+
+  /* keep operands visually grouped with their stage */
+  { rank=same; a0; b0; fa0; }
+  { rank=same; a1; b1; fa1; }
+  { rank=same; a2; b2; fa2; }
+  { rank=same; a3; b3; fa3; }
+}

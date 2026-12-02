@@ -1,0 +1,15 @@
+# Generated simulation and build artifacts
+build/
+
+# Compiled simulation binaries
+*.out
+*.vcd
+
+# Python bytecode cache
+__pycache__/
+*.pyc
+
+# Editor / OS cruft
+*.swp
+.DS_Store
+.vscode/
