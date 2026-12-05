@@ -8,7 +8,7 @@ A custom 16-bit CPU built from the ground up for learning digital hardware desig
 
 DUSTIN-16 is an educational project that constructs a 16-bit CPU entirely from scratch using SystemVerilog. The goal is to learn digital hardware design by implementing every component — starting with basic arithmetic units and progressing through the ALU, register file, instruction decode, control logic, and memory interface. No third-party IP cores or pre-built CPU frameworks are used; every module is written and verified by hand.
 
-This repository currently contains the foundational arithmetic building block: a **4-bit ripple-carry adder** with a self-checking testbench, waveform visualization, and synthesized gate-level diagrams. The adder is a verified, standalone module that will later be extended to 16 bits and integrated into the ALU.
+This repository currently contains verified arithmetic building blocks: a 4-bit ripple-carry adder, a 16-bit ripple-carry adder built hierarchically from four 4-bit blocks, and a 16-bit ALU (ADD/SUB/AND/OR/XOR/NOT) that reuses the 16-bit adder. Each component has a self-checking testbench, waveform visualization, and architectural diagrams. The ALU is a verified, standalone datapath block that will later be integrated into the CPU.
 
 ---
 
@@ -16,8 +16,8 @@ This repository currently contains the foundational arithmetic building block: a
 
 | Category      | Items                                                                                           |
 |---------------|--------------------------------------------------------------------------------------------------|
-| **Implemented** | `dustin16_full_adder` (1-bit full adder, `rtl/alu/full_adder.sv`)<br>`dustin16_adder_4bit` (4-bit ripple-carry adder, `rtl/alu/adder_4bit.sv`, internal `carry[2:0]`, `carry_in` at bit 0, `carry_out` from bit 3)<br>`dustin16_adder_16bit` (16-bit ripple-carry adder, `rtl/alu/adder_16bit.sv`, four `dustin16_adder_4bit` blocks chained via `carry[3:0]`)<br>Self-checking testbenches (`sim/tb_full_adder.sv`, `sim/tb_adder_4bit.sv`, `sim/tb_adder_16bit.sv`)<br>VCD waveform outputs (`build/adder_4bit.vcd`, `build/adder_16bit.vcd`)<br>Architectural block diagrams, ripple-carry flow diagram, Yosys gate-level schematics, static timing diagram SVG |
-| **Planned**   | ALU (arithmetic, logic, shift, compare)<br>Register file<br>Instruction decode & control unit<br>Program counter, branch logic<br>Memory interface<br>Full CPU integration & system-level testbench |
+| **Implemented** | `dustin16_full_adder` (1-bit full adder, `rtl/alu/full_adder.sv`)<br>`dustin16_adder_4bit` (4-bit ripple-carry adder, `rtl/alu/adder_4bit.sv`, internal `carry[2:0]`, `carry_in` at bit 0, `carry_out` from bit 3)<br>`dustin16_adder_16bit` (16-bit ripple-carry adder, `rtl/alu/adder_16bit.sv`, four `dustin16_adder_4bit` blocks chained via `carry[3:0]`)<br>`dustin16_alu_16bit` (16-bit ALU, `rtl/alu/alu_16bit.sv`, ADD/SUB/AND/OR/XOR/NOT via one `dustin16_adder_16bit` + logical units)<br>Self-checking testbenches (`sim/tb_full_adder.sv`, `sim/tb_adder_4bit.sv`, `sim/tb_adder_16bit.sv`, `sim/tb_alu_16bit.sv`)<br>VCD waveform outputs (`build/adder_4bit.vcd`, `build/adder_16bit.vcd`, `build/alu_16bit.vcd`)<br>Architectural block diagrams, ripple-carry flow diagram, ALU block diagram, Yosys gate-level schematics, static timing diagram SVG |
+| **Planned**   | Register file<br>Instruction decode & control unit<br>Program counter, branch logic<br>Memory interface<br>Full CPU integration & system-level testbench |
 
 > **Note:** The 4-bit adder is a *building block*, not the completed CPU. No CPU-level features (registers, instruction set, control flow) exist yet.
 
@@ -128,6 +128,84 @@ The VCD (`build/adder_16bit.vcd`) records the top-level signals plus the interna
 
 ---
 
+## The 16-Bit Arithmetic Logic Unit (ALU)
+
+The ALU (`dustin16_alu_16bit`) is DUSTIN-16's computational datapath. It operates on two 16-bit operands (`a`, `b`) selected by a 3-bit operation code (`alu_op`) and produces a 16-bit result plus four status flags.
+
+**Key design principle:** the existing `dustin16_adder_16bit` is instantiated **exactly once** and shared by both ADD and SUB. No separate subtractor or second adder is written. Logical operations (AND, OR, XOR, NOT) are computed independently and do not touch the adder.
+
+### Operation codes
+
+| `alu_op` | Operation | Description |
+|----------|-----------|-------------|
+| 3'b000   | ADD       | `a + b` |
+| 3'b001   | SUB       | `a - b` = `a + ~b + 1` |
+| 3'b010   | AND       | `a & b` |
+| 3'b011   | OR        | `a | b` |
+| 3'b100   | XOR       | `a ^ b` |
+| 3'b101   | NOT A     | `~a` |
+| 3'b110   | Reserved  | deterministic zero result |
+| 3'b111   | Reserved  | deterministic zero result |
+
+### Two's-complement subtraction
+
+SUB reuses the adder by inverting `B` and asserting carry-in:
+
+```
+A - B  =  A + (~B + 1)
+```
+
+The adder computes `a + ~b + 1` with `carry_in = 1`. The adder's `carry_out` is reused directly as the ALU's `carry_out`, interpreted with the conventional unsigned **no-borrow** semantics: `carry_out = 1` means `a >= b` (no borrow), `carry_out = 0` means `a < b` (borrow occurred).
+
+### Status flags
+
+All four flags are computed from the final result and the arithmetic path:
+
+| Flag | Meaning | ADD / SUB | Logical / Reserved |
+|------|---------|-----------|-------------------|
+| `zero` | Result equals 0 | from result | from result |
+| `negative` | MSB of result (`result[15]`) | from result | from result |
+| `carry_out` | Unsigned carry / no-borrow | adder `carry_out` | `0` |
+| `overflow` | Signed two's-complement overflow | see below | `0` |
+
+**Overflow** (signed two's-complement) is distinct from carry:
+
+- **ADD:** `~(a[15] ^ b[15]) & (result[15] ^ a[15])` — overflow when both operands have the same sign but the result differs.
+- **SUB:** `(a[15] ^ b[15]) & (result[15] ^ a[15])` — overflow when operands differ in sign but the result matches the wrong sign.
+
+Carry is an **unsigned** concept (borrow for SUB); overflow is a **signed** concept. They can differ: e.g. `0x7FFF + 0x0001 = 0x8000` sets overflow but not carry.
+
+![16-bit ALU architecture](docs/images/alu-16bit-architecture.svg)
+
+*Hierarchical block diagram: operands feed a shared 16-bit adder (with B-inversion for SUB) and independent logical units; a result mux selects by `alu_op`; status flags are generated from the result and adder outputs. This is a structural view, not a gate-level schematic.*
+
+### Verification
+
+The ALU testbench (`sim/tb_alu_16bit.sv`) uses a reusable `run_test` task that applies inputs, waits for combinational settle, computes expected values independently from the DUT, and compares all five outputs (`result`, `zero`, `negative`, `carry_out`, `overflow`) using case inequality (`!__`).
+
+Directed tests cover every operation with zero operands, maximum operands, alternating patterns, sign-bit results, zero results, and arithmetic edge cases (`0x7FFF + 1`, `0x8000 + 0x8000`, `3 - 5`, `0 - 1`, `0x8000 - 1`, `0x7FFF - 0xFFFF`), plus both reserved opcodes. Plus **1,000 deterministic pseudo-random cases per valid operation** (seed `32'h12345678`, 6,000 random cases total):
+
+```
+---------------------------------------------
+Total passed: 6031
+Total failed: 0
+---------------------------------------------
+Per-opcode results:
+  000 ADD : passed=1007 failed=0
+  001 SUB : passed=1007 failed=0
+  010 AND : passed=1004 failed=0
+  011 OR  : passed=1004 failed=0
+  100 XOR : passed=1004 failed=0
+  101 NOT : passed=1003 failed=0
+  110 RSV : passed=1 failed=0
+  111 RSV : passed=1 failed=0
+```
+
+The VCD (`build/alu_16bit.vcd`) records all ALU inputs, outputs, and status flags for interactive GTKWave inspection.
+
+
+---
+
 ## Waveform Visualization
 
 ![4-bit adder waveform](docs/images/adder-4bit-waveform.svg)
@@ -203,6 +281,28 @@ Failed:      0
 
 Directed targets include zero + zero, maximum + one (full 16-bit carry propagation), carry stopping at a 4-bit boundary, carry entering a new block, `0xAAAA + 0x5555`, `0x8000 + 0x8000`, all ones + all ones, and maximum operands with `carry_in`. Random cases exercise the full 16-bit operand space with carry_in toggled.
 
+### 16-bit ALU (directed + random)
+
+The testbench (`sim/tb_alu_16bit.sv`) runs directed tests for all 8 opcodes plus 1,000 deterministic pseudo-random cases per valid operation (seed `32'h12345678`, 6,000 random cases total):
+
+```
+---------------------------------------------
+Total passed: 6031
+Total failed: 0
+---------------------------------------------
+Per-opcode results:
+  000 ADD : passed=1007 failed=0
+  001 SUB : passed=1007 failed=0
+  010 AND : passed=1004 failed=0
+  011 OR  : passed=1004 failed=0
+  100 XOR : passed=1004 failed=0
+  101 NOT : passed=1003 failed=0
+  110 RSV : passed=1 failed=0
+  111 RSV : passed=1 failed=0
+```
+
+Directed targets cover ADD (`0x7FFF + 1` overflow, `0x8000 + 0x8000` overflow+carry), SUB (`5 - 3`, `3 - 5` borrow, `0 - 1`, `0x8000 - 1` overflow, `0x7FFF - 0xFFFF` overflow), AND/OR/XOR/NOT with zero/max/alternating/high-bit operands, and both reserved opcodes producing a deterministic zero result.
+
 
 ---
 
@@ -220,7 +320,8 @@ Directed targets include zero + zero, maximum + one (full 16-bit carry propagati
 ├── sim/
 │   ├── tb_full_adder.sv      # 1-bit full adder testbench (8 manual cases)
 │   ├── tb_adder_4bit.sv      # 512-case exhaustive testbench
-│   └── tb_adder_16bit.sv     # 1012-case directed + random testbench
+│   ├── tb_adder_16bit.sv     # 1012-case directed + random testbench
+│   └── tb_alu_16bit.sv       # 6031-case directed + per-op random testbench
 ├── scripts/
 │   └── vcd_waveform.py       # Renders static SVG timing diagram from VCD
 ├── docs/
@@ -233,6 +334,8 @@ Directed targets include zero + zero, maximum + one (full 16-bit carry propagati
 │       ├── adder-4bit-waveform.svg    # Static timing diagram from VCD
 │       ├── adder-16bit-architecture.dot   # 16-bit block diagram source
 │       ├── adder-16bit-architecture.svg   # 16-bit block diagram
+│       ├── alu-16bit-architecture.dot     # ALU block diagram source
+│       ├── alu-16bit-architecture.svg     # ALU block diagram
 │       ├── ripple-carry-flow.dot
 │       └── ripple-carry-flow.svg
 └── build/                    # Generated (gitignored)
@@ -240,6 +343,8 @@ Directed targets include zero + zero, maximum + one (full 16-bit carry propagati
     ├── adder_4bit.vcd        # Waveform dump (source for GTKWave + SVG)
     ├── adder_16bit.out       # Compiled simulation binary (16-bit)
     ├── adder_16bit.vcd       # Waveform dump (16-bit)
+    ├── alu_16bit.out         # Compiled simulation binary (ALU)
+    ├── alu_16bit.vcd         # Waveform dump (ALU)
     ├── adder_4bit_block.svg  # Architectural diagram (from adder_4bit_block.dot)
     ├── adder_4bit_block.pdf
     └── adder_4bit_synth.svg  # Yosys gate-level schematic
@@ -285,6 +390,11 @@ make clean
 make test-adder16   # compile + run 1012-case 16-bit testbench
 make sim-adder16    # just compile and simulate the 16-bit adder
 make wave-adder16   # run 16-bit sim and open GTKWave
+
+# ---- 16-bit ALU ----
+make test-alu16     # compile + run 6031-case ALU testbench
+make sim-alu16      # just compile and simulate the 16-bit ALU
+make wave-alu16     # run ALU sim and open GTKWave
 ```
 
 ### Raw Tool Commands (what `make` runs internally)
@@ -319,6 +429,15 @@ vvp build/adder_16bit.out
 
 # Open GTKWave on the 16-bit waveform
 gtkwave build/adder_16bit.vcd
+
+# Compile the 16-bit ALU with its full adder hierarchy
+iverilog -g2012 -o build/alu_16bit.out rtl/alu/full_adder.sv rtl/alu/adder_4bit.sv rtl/alu/adder_16bit.sv rtl/alu/alu_16bit.sv sim/tb_alu_16bit.sv
+
+# Run the 16-bit ALU simulation (writes build/alu_16bit.vcd, prints summary)
+vvp build/alu_16bit.out
+
+# Open GTKWave on the ALU waveform
+gtkwave build/alu_16bit.vcd
 ```
 
 ---
@@ -328,16 +447,15 @@ gtkwave build/adder_16bit.vcd
 ### Limitations
 
 - **Ripple-carry propagation delay grows with bit width.** Each stage waits for the carry from the stage to its right. Worst-case delay is proportional to the number of bits (4 stages here; 64 stages would be 16× slower). Carry-lookahead and other parallel-prefix schemes address this but are not yet implemented.
-- **Only the adder exists so far.** No ALU, no registers, no instruction decode, no control logic, no memory interface, no CPU integration.
+- **Only arithmetic exists so far.** The ALU handles ADD/SUB/AND/OR/XOR/NOT, but no registers, no instruction decode, no control logic, no memory interface, no CPU integration.
 
 ### Next Milestones
 
-1. **ALU** — add arithmetic (sub, increment, decrement), logic (and, or, xor, not), shifts, compares.
-2. **Register file** — 16 × 16-bit general-purpose registers with dual-read, single-write ports.
-3. **Instruction decode & control** — define a minimal ISA, build decoder, control signal generation.
-4. **Program counter & branch logic** — sequential fetch, conditional/unconditional branches.
-5. **Memory interface** — instruction/data memory, load/store.
-6. **Full CPU integration & system-level testbench** — end-to-end program execution.
+1. **Register file** — 16 × 16-bit general-purpose registers with dual-read, single-write ports.
+2. **Instruction decode & control** — define a minimal ISA, build decoder, control signal generation.
+3. **Program counter & branch logic** — sequential fetch, conditional/unconditional branches.
+4. **Memory interface** — instruction/data memory, load/store.
+5. **Full CPU integration & system-level testbench** — end-to-end program execution.
 
 ---
 

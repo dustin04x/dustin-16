@@ -1,0 +1,85 @@
+digraph alu_16bit_architecture {
+  graph [bgcolor="#0d1117",
+         rankdir=LR, labelloc="t", fontsize=20, fontname="monospace",
+         nodesep=0.5, ranksep=1.0, splines=true, pad=0.5,
+         fontcolor="#c9d1d9",
+         label="16-Bit ALU — Hierarchical Architecture\n(dustin16_adder_16bit shared by ADD and SUB; logical units independent)"];
+  node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
+         fontname="monospace", fontsize=12, penwidth=1.4];
+  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="monospace", fontsize=10, arrowsize=0.7];
+
+  /* ---- Inputs ---- */
+  ain  [shape=parallelogram, label="a[15:0]",  fontcolor="#58a6ff", color="#58a6ff"];
+  bin  [shape=parallelogram, label="b[15:0]",  fontcolor="#58a6ff", color="#58a6ff"];
+  op   [shape=parallelogram, label="alu_op[2:0]", fontcolor="#ffd33d", color="#ffd33d"];
+
+  /* ---- B-operand mux: pass B or ~B for SUB ---- */
+  bmux [label="B mux\n(B or ~B)"];
+
+  /* ---- Carry-in control: 0 for ADD, 1 for SUB ---- */
+  cin  [label="carry_in\nctrl"];
+
+  /* ---- Arithmetic cluster: existing 16-bit adder ---- */
+  subgraph cluster_arith {
+    graph [label="Arithmetic datapath", fontname="monospace", fontsize=14,
+           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
+    add16 [label="16-bit Adder\n(dustin16_adder_16bit\n4 x 4-bit blocks)", style="filled", fillcolor="#161b22"];
+  }
+
+  /* ---- Logical cluster: independent units ---- */
+  subgraph cluster_logic {
+    graph [label="Logical datapath", fontname="monospace", fontsize=14,
+           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
+    and_u [label="AND\na & b"];
+    or_u  [label="OR\na | b"];
+    xor_u [label="XOR\na ^ b"];
+    not_u [label="NOT\n~a"];
+  }
+
+  /* ---- Result mux: selects based on alu_op ---- */
+  res_mux [label="Result mux\n(alu_op select)"];
+
+  /* ---- Status flags ---- */
+  zero_f  [shape=oval, label="zero",   fontcolor="#ffd33d", color="#ffd33d"];
+  neg_f   [shape=oval, label="negative", fontcolor="#ffd33d", color="#ffd33d"];
+  cout_f  [shape=oval, label="carry_out", fontcolor="#ffd33d", color="#ffd33d"];
+  ovf_f   [shape=oval, label="overflow", fontcolor="#ffd33d", color="#ffd33d"];
+
+  /* ---- Output ---- */
+  rout [shape=parallelogram, label="result[15:0]", fontcolor="#3fb950", color="#3fb950"];
+
+  /* ---- Connections: inputs to datapaths ---- */
+  edge [constraint=false, color="#7c8393", fontcolor="#7c8393"];
+  ain -> add16;
+  bin -> bmux;
+  bmux -> add16 [label="B / ~B"];
+  op  -> bmux [label="SUB?"];
+  op  -> cin;
+  cin -> add16 [label="0 / 1"];
+
+  ain -> and_u; bin -> and_u;
+  ain -> or_u;  bin -> or_u;
+  ain -> xor_u; bin -> xor_u;
+  ain -> not_u;
+
+  /* ---- Datapaths to result mux ---- */
+  add16 -> res_mux [label="sum"];
+  and_u -> res_mux;
+  or_u  -> res_mux;
+  xor_u -> res_mux;
+  not_u -> res_mux;
+  op    -> res_mux [label="select"];
+
+  /* ---- Result mux to output ---- */
+  res_mux -> rout [label="result"];
+
+  /* ---- Status flags from adder and result ---- */
+  add16 -> cout_f [label="carry_out"];
+  add16 -> ovf_f  [label="overflow"];
+  res_mux -> zero_f [label="result == 0"];
+  res_mux -> neg_f  [label="result[15]"];
+
+  /* ---- Grouping ---- */
+  { rank=same; ain; bin; op; }
+  { rank=same; bmux; cin; }
+}

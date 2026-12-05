@@ -95,6 +95,27 @@ test-adder16: sim-adder16
 wave-adder16: sim-adder16
 	$(GTKWAVE) $(VCD16) &
 
+# ---- 16-bit ALU targets --------------------------------------------------
+
+SIM_OUT_ALU    = $(BUILD)/alu_16bit.out
+VCD_ALU        = $(BUILD)/alu_16bit.vcd
+TB_ALU         = sim/tb_alu_16bit.sv
+RTL_ALU        = rtl/alu/full_adder.sv rtl/alu/adder_4bit.sv rtl/alu/adder_16bit.sv rtl/alu/alu_16bit.sv
+
+# Compile the ALU (plus its full adder hierarchy) and run.
+sim-alu16:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_ALU) $(RTL_ALU) $(TB_ALU)
+	$(VVP) $(SIM_OUT_ALU)
+
+# Verification gate for the 16-bit ALU.
+test-alu16: sim-alu16
+	@echo "Verification complete: 16-bit ALU test finished."
+
+# Run the 16-bit ALU simulation and open GTKWave in the background.
+wave-alu16: sim-alu16
+	$(GTKWAVE) $(VCD_ALU) &
+
 # Regenerate the README waveform SVG from the VCD.
 # Renders docs/images/adder-4bit-waveform.svg from build/adder_4bit.vcd
 # using only the Python standard library.
@@ -114,4 +135,4 @@ images: diagram-adder4 sim-adder4
 
 # Mark every target above as "phony" so make always runs them, even if a
 # file or directory happens to share the same name.
-.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16
+.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16
