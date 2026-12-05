@@ -1,23 +1,23 @@
 digraph isa_memory_addressing {
   graph [bgcolor="#0d1117",
-         rankdir=LR, labelloc="t", fontsize=17, fontname="monospace",
-         nodesep=0.6, ranksep=1.2, splines=true, pad=0.5,
+         rankdir=LR, labelloc="t", fontsize=19, fontname="Helvetica,Arial,sans-serif",
+         nodesep=0.7, ranksep=1.1, splines=true, pad=0.6,
          fontcolor="#c9d1d9",
          label="DUSTIN-16 ISA — Memory Addressing (word-addressable, 16-bit words)"];
   node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
-         fontname="monospace", fontsize=12, penwidth=1.4];
-  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="monospace", fontsize=10, arrowsize=0.7];
+         fontname="Helvetica,Arial,sans-serif", fontsize=12, penwidth=1.4];
+  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="Helvetica,Arial,sans-serif", fontsize=10, arrowsize=0.7];
 
-  /* ---- Registers ---- */
-  base [label="Base register\n(e.g. R2)", fillcolor="#161b22", fontcolor="#ffd33d", color="#ffd33d"];
-  off  [label="Offset4\n(sign-extended\n−8..+7 words)", fillcolor="#161b22", fontcolor="#ff7b72", color="#ff7b72"];
+  /* ---- Inputs ---- */
+  base [label="Base register\n(e.g. R2, sp)", fillcolor="#161b22", fontcolor="#ffd33d", color="#ffd33d"];
+  off  [label="Offset4\n[3:0] signed\n−8 .. +7 words", fillcolor="#161b22", fontcolor="#ff7b72", color="#ff7b72"];
   reg  [label="Register\n(Rd / Rs)", fillcolor="#161b22", fontcolor="#3fb950", color="#3fb950"];
 
   /* ---- Effective address computation ---- */
-  add [label="Effective address\n= base + sext(offset4)", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+  add [shape=box, style="filled,rounded", label="Effective Address\nEA = base + sext(offset4)", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
 
   /* ---- Memory ---- */
-  mem [shape=cylinder, label="Data memory\n65,536 words × 16 bits\n0x0000 .. 0xFFFF", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+  mem [shape=cylinder, label="Data Memory\n65,536 words × 16 bits\n0x0000 .. 0xFFFF", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d", penwidth=1.6];
 
   /* ---- Data ---- */
   data_in  [shape=parallelogram, label="Write data\n(from Rs)", fillcolor="#161b22", fontcolor="#ffd33d", color="#ffd33d"];
@@ -26,11 +26,11 @@ digraph isa_memory_addressing {
   /* ---- Connections ---- */
   base -> add [label="base"];
   off  -> add [label="offset4"];
-  add  -> mem [label="EA (word address)"];
+  add  -> mem [label="EA\n(word address)"];
   reg  -> data_in;
   data_out -> reg;
 
   /* ---- Annotation ---- */
-  note [shape=none, fontname="monospace", fontsize=11, fontcolor="#c9d1d9",
-        label="LOAD  Rd, base, off  →  mem[EA] → Rd\nSTORE Rs, base, off  →  Rs → mem[EA]\nAll accesses word-aligned; no byte addressing in v0.1"];
+  note [shape=none, fontname="Helvetica,Arial,sans-serif", fontsize=11, fontcolor="#c9d1d9",
+        label="LOAD  Rd, base, off   →   mem[EA] → Rd\nSTORE Rs, base, off   →   Rs → mem[EA]\nAll accesses word-aligned — no byte addressing in v0.1"];
 }

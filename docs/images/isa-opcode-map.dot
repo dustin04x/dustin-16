@@ -1,37 +1,36 @@
 digraph isa_opcode_map {
   graph [bgcolor="#0d1117",
-         rankdir=TB, labelloc="t", fontsize=20, fontname="monospace",
-         nodesep=0.3, ranksep=0.5, splines=true, pad=0.4,
+         rankdir=TB, labelloc="t", fontsize=20, fontname="Helvetica,Arial,sans-serif",
+         nodesep=0.35, ranksep=0.55, splines=true, pad=0.5,
          fontcolor="#c9d1d9",
-         label="DUSTIN-16 ISA — Opcode Map (16 opcodes, 4-bit primary opcode [15:12])"];
-  node  [shape=box, style="filled", fontname="monospace", fontsize=12, penwidth=1.4];
-  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="monospace", fontsize=9, arrowsize=0.6];
+         label="DUSTIN-16 ISA — Primary Opcode Map (bits [15:12])\n16 opcodes, 14 assigned, 2 reserved"];
+  node  [shape=box, style="filled", fontname="Helvetica,Arial,sans-serif", fontsize=12, penwidth=1.4];
+  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="Helvetica,Arial,sans-serif", fontsize=9, arrowsize=0.6];
 
-  /* ---- Row: opcode 0x0 ---- */
-  op0 [label="0x0\nNOP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-  op1 [label="0x1\nHALT", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-  op2 [label="0x2\nADD", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
-  op3 [label="0x3\nSUB", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+  /* ---- Row 1: 0x0 - 0x3 ---- */
+  op0 [label="0x0\nNOP\nControl", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+  op1 [label="0x1\nHALT\nControl", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+  op2 [label="0x2\nADD\nALU arithmetic", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+  op3 [label="0x3\nSUB\nALU arithmetic", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
 
-  /* ---- Row: opcode 0x4 ---- */
-  op4 [label="0x4\nAND", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
-  op5 [label="0x5\nOR", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
-  op6 [label="0x6\nXOR", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
-  op7 [label="0x7\nNOT", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+  /* ---- Row 2: 0x4 - 0x7 ---- */
+  op4 [label="0x4\nAND\nALU logical", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+  op5 [label="0x5\nOR\nALU logical", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+  op6 [label="0x6\nXOR\nALU logical", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+  op7 [label="0x7\nNOT\nALU logical", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
 
-  /* ---- Row: opcode 0x8 ---- */
-  op8  [label="0x8\nADDI", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
-  op9  [label="0x9\nMOVI", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
-  opA  [label="0xA\nRESERVED", fillcolor="#161b22", fontcolor="#6e7681", color="#6e7681"];
-  opB  [label="0xB\nRESERVED", fillcolor="#161b22", fontcolor="#6e7681", color="#6e7681"];
+  /* ---- Row 3: 0x8 - 0xB ---- */
+  op8  [label="0x8\nADDI\nALU immediate", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+  op9  [label="0x9\nMOVI\nData movement", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+  opA  [label="0xA\nRESERVED\nundefined", fillcolor="#161b22", fontcolor="#6e7681", color="#6e7681"];
+  opB  [label="0xB\nRESERVED\nundefined", fillcolor="#161b22", fontcolor="#6e7681", color="#6e7681"];
 
-  /* ---- Row: opcode 0xC ---- */
-  opC [label="0xC\nLOAD", fillcolor="#2c3e50", fontcolor="#ffd33d", color="#ffd33d"];
-  opD [label="0xD\nSTORE", fillcolor="#2c3e50", fontcolor="#ffd33d", color="#ffd33d"];
-  opE [label="0xE\nBRANCH", fillcolor="#2c3e50", fontcolor="#d29922", color="#d29922"];
-  opF [label="0xF\nSPECIAL", fillcolor="#2c3e50", fontcolor="#d29922", color="#d29922"];
+  /* ---- Row 4: 0xC - 0xF ---- */
+  opC [label="0xC\nLOAD\nMemory", fillcolor="#2c3e50", fontcolor="#ffd33d", color="#ffd33d"];
+  opD [label="0xD\nSTORE\nMemory", fillcolor="#2c3e50", fontcolor="#ffd33d", color="#ffd33d"];
+  opE [label="0xE\nBRANCH\nControl flow", fillcolor="#2c3e50", fontcolor="#d29922", color="#d29922"];
+  opF [label="0xF\nSPECIAL\nControl flow", fillcolor="#2c3e50", fontcolor="#d29922", color="#d29922"];
 
-  /* ---- Layout: 4 columns x 4 rows ---- */
   { rank=same; op0; op1; op2; op3; }
   { rank=same; op4; op5; op6; op7; }
   { rank=same; op8; op9; opA; opB; }
@@ -39,13 +38,13 @@ digraph isa_opcode_map {
 
   /* ---- Category legend ---- */
   subgraph cluster_legend {
-    graph [label="Category color legend", fontname="monospace", fontsize=13,
+    graph [label="Category Color Legend", fontname="Helvetica,Arial,sans-serif", fontsize=13,
            fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
-    leg_arith [shape=box, style="filled", fillcolor="#2c3e50", fontcolor="#58a6ff", label="ALU arithmetic (blue)"];
-    leg_move  [shape=box, style="filled", fillcolor="#2c3e50", fontcolor="#3fb950", label="Data movement (green)"];
-    leg_mem   [shape=box, style="filled", fillcolor="#2c3e50", fontcolor="#ffd33d", label="Memory (amber)"];
-    leg_ctrl  [shape=box, style="filled", fillcolor="#2c3e50", fontcolor="#d29922", label="Control flow (orange)"];
-    leg_res   [shape=box, style="filled", fillcolor="#161b22", fontcolor="#6e7681", label="Reserved (gray)"];
+    leg_arith [label="ALU arithmetic", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+    leg_move  [label="Data movement", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+    leg_mem   [label="Memory", fillcolor="#2c3e50", fontcolor="#ffd33d", color="#ffd33d"];
+    leg_ctrl  [label="Control flow", fillcolor="#2c3e50", fontcolor="#d29922", color="#d29922"];
+    leg_res   [label="Reserved", fillcolor="#161b22", fontcolor="#6e7681", color="#6e7681"];
     leg_arith -> leg_move -> leg_mem -> leg_ctrl -> leg_res [style=invis];
   }
 

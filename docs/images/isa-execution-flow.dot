@@ -1,37 +1,36 @@
 digraph isa_execution_flow {
   graph [bgcolor="#0d1117",
-         rankdir=LR, labelloc="t", fontsize=17, fontname="monospace",
-         nodesep=0.6, ranksep=1.1, splines=true, pad=0.5,
+         rankdir=LR, labelloc="t", fontsize=19, fontname="Helvetica,Arial,sans-serif",
+         nodesep=0.6, ranksep=1.0, splines=true, pad=0.6,
          fontcolor="#c9d1d9",
-         label="DUSTIN-16 ISA — Instruction Execution Flow (fetch → decode → execute)"];
+         label="DUSTIN-16 ISA — Instruction Execution Flow\nEach instruction is one 16-bit word; PC advances +1 word unless a branch/jump/call/ret occurs"];
   node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
-         fontname="monospace", fontsize=12, penwidth=1.4];
-  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="monospace", fontsize=10, arrowsize=0.7];
+         fontname="Helvetica,Arial,sans-serif", fontsize=12, penwidth=1.4];
+  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="Helvetica,Arial,sans-serif", fontsize=10, arrowsize=0.7];
 
   /* ---- Pipeline stages ---- */
-  fetch [shape=box, label="FETCH\nPC → instruction memory\nread 16-bit word", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-  ir [shape=box, label="Instruction Register\n16-bit word", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-  decode [shape=box, label="DECODE\nopcode[15:12]\noperand fields\nregister IDs\nimmediate/offset", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
-  regs [shape=box, label="REGISTER FILE READ\n2 async read ports\n(read_addr_a, read_addr_b)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-  execute [shape=box, label="EXECUTE\nALU (alu_op[2:0])\nor memory access\nor PC update", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
-  writeback [shape=box, label="WRITEBACK\nregister write\n(sync, write_enable)\nor PC update", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+  fetch [shape=box, style="filled,rounded", label="1. FETCH\nPC → instruction memory\nread 16-bit word", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
+  ir [shape=box, style="filled,rounded", label="Instruction Register\n16-bit word", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+  decode [shape=box, style="filled,rounded", label="2. DECODE\nopcode [15:12]\noperand fields\nregister IDs\nimmediate / offset", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
+  regs [shape=box, style="filled,rounded", label="3. REGISTER FILE READ\n2 async read ports\n(read_addr_a, read_addr_b)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+  execute [shape=box, style="filled,rounded", label="4. EXECUTE\nALU (alu_op[2:0])\nor memory access\nor PC update", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
+  writeback [shape=box, style="filled,rounded", label="5. WRITEBACK\nregister write\n(sync, write_enable)\nor PC update", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
 
-  /* ---- PC feedback ---- */
-  pc [shape=cylinder, label="PC\n(+1 word / branch / call / ret)", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+  /* ---- PC ---- */
+  pc [shape=cylinder, label="Program Counter\n16-bit • reset 0x0000\n+1 word per instruction", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
 
   /* ---- Connections ---- */
   pc -> fetch [label="PC value"];
   fetch -> ir [label="16-bit word"];
   ir -> decode [label="opcode + fields"];
   decode -> regs [label="reg IDs"];
-  decode -> execute [label="alu_op / ctrl"];
+  decode -> execute [label="alu_op / control"];
   regs -> execute [label="read data"];
   execute -> writeback [label="result"];
-  writeback -> regs [label="write data / addr"];
-  writeback -> pc [label="next PC"];
-  pc -> fetch [label="next fetch address", style=dashed];
+  writeback -> pc [label="next PC\n(+1 or target)"];
+  pc -> fetch [label="next fetch\naddress", style=dashed];
 
   /* ---- Annotation ---- */
-  note [shape=none, fontname="monospace", fontsize=11, fontcolor="#c9d1d9",
-        label="Each instruction = 1 word = 1 addressable memory unit\nPC advances +1 word sequentially unless branch/jump/call/ret"];
+  note [shape=none, fontname="Helvetica,Arial,sans-serif", fontsize=11, fontcolor="#c9d1d9",
+        label="1 word = 1 addressable memory unit (16 bits)\nPC increments by 1 word sequentially unless control flow changes it"];
 }

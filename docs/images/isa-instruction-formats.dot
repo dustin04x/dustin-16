@@ -1,91 +1,90 @@
 digraph isa_instruction_formats {
   graph [bgcolor="#0d1117",
-         rankdir=TB, labelloc="t", fontsize=20, fontname="monospace",
-         nodesep=0.35, ranksep=0.9, splines=true, pad=0.5,
+         rankdir=TB, labelloc="t", fontsize=22, fontname="Helvetica,Arial,sans-serif",
+         nodesep=0.4, ranksep=0.7, splines=true, pad=0.6,
          fontcolor="#c9d1d9",
-         label="DUSTIN-16 ISA — Instruction Formats (16-bit fixed width)\nPrimary opcode at bits [15:12]; remaining 12 bits interpreted per format"];
-  node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
-         fontname="monospace", fontsize=11, penwidth=1.4];
-  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="monospace", fontsize=10, arrowsize=0.7];
+         label="DUSTIN-16 ISA — Instruction Format Bit Layouts\nAll instructions are 16 bits wide; bit 15 is the MSB"];
+  node  [shape=box, style="filled", fontname="Helvetica,Arial,sans-serif", fontsize=12, penwidth=1.4];
+  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="Helvetica,Arial,sans-serif", fontsize=10, arrowsize=0.7];
 
-  /* ---- Top: instruction word bit numbering ---- */
-  bits [shape=none, fontname="monospace", fontsize=12, fontcolor="#c9d1d9",
-        label="15   14   13   12   11   10    9    8    7    6    5    4    3    2    1    0\n+----+----+----+----+----+----+----+----+----+----+----+----+----+----+----+----+\n|     opcode      |                              operands                              |\n+----+----+----+----+----+----+----+----+----+----+----+----+----+----+----+----+"];
+  /* ---- Top: full 16-bit word with bit numbers ---- */
+  bits [shape=none, fontname="Courier,monospace", fontsize=13, fontcolor="#c9d1d9",
+        label="15  14  13  12  11  10   9   8   7   6   5   4   3   2   1   0\n+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+\n|     opcode     |                    operands                    |\n+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+---+"];
 
-  /* ---- Format R ---- */
+  /* ---- Format R: Register-Register ALU ---- */
   subgraph cluster_r {
-    graph [label="Format R — Register-Register ALU (ADD, SUB, AND, OR, XOR, NOT)", fontname="monospace", fontsize=14,
-           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
-    r_op  [shape=box, style="filled", fillcolor="#58a6ff", fontcolor="#0d1117", label="opcode\n[15:12]"];
-    r_rd  [shape=box, style="filled", fillcolor="#3fb950", fontcolor="#0d1117", label="rd\n[11:8]"];
-    r_rs1 [shape=box, style="filled", fillcolor="#ffd33d", fontcolor="#0d1117", label="rs1\n[7:4]"];
-    r_rs2 [shape=box, style="filled", fillcolor="#ffd33d", fontcolor="#0d1117", label="rs2\n[3:0]"];
+    graph [label="Format R — Register-Register ALU  (ADD, SUB, AND, OR, XOR, NOT)", fontname="Helvetica,Arial,sans-serif", fontsize=14,
+           fontcolor="#c9d1d9", color="#58a6ff", style="filled", fillcolor="#161b22", penwidth=1.6];
+    r_op  [label="opcode [15:12]", fillcolor="#58a6ff", fontcolor="#0d1117"];
+    r_rd  [label="rd [11:8]", fillcolor="#3fb950", fontcolor="#0d1117"];
+    r_rs1 [label="rs1 [7:4]", fillcolor="#ffd33d", fontcolor="#0d1117"];
+    r_rs2 [label="rs2 [3:0]", fillcolor="#ffd33d", fontcolor="#0d1117"];
     r_op -> r_rd -> r_rs1 -> r_rs2 [style=invis];
   }
 
-  /* ---- Format I (ADDI) ---- */
+  /* ---- Format I: Register-Immediate (ADDI) ---- */
   subgraph cluster_i {
-    graph [label="Format I — Register-Immediate ALU (ADDI)", fontname="monospace", fontsize=14,
-           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
-    i_op  [shape=box, style="filled", fillcolor="#58a6ff", fontcolor="#0d1117", label="opcode\n[15:12]"];
-    i_rd  [shape=box, style="filled", fillcolor="#3fb950", fontcolor="#0d1117", label="rd\n[11:8]"];
-    i_rs1 [shape=box, style="filled", fillcolor="#ffd33d", fontcolor="#0d1117", label="rs1\n[7:4]"];
-    i_imm [shape=box, style="filled", fillcolor="#ff7b72", fontcolor="#0d1117", label="imm4\n[3:0] (signed)"];
+    graph [label="Format I — Register-Immediate ALU  (ADDI)", fontname="Helvetica,Arial,sans-serif", fontsize=14,
+           fontcolor="#c9d1d9", color="#58a6ff", style="filled", fillcolor="#161b22", penwidth=1.6];
+    i_op  [label="opcode [15:12]\n0x8", fillcolor="#58a6ff", fontcolor="#0d1117"];
+    i_rd  [label="rd [11:8]", fillcolor="#3fb950", fontcolor="#0d1117"];
+    i_rs1 [label="rs1 [7:4]", fillcolor="#ffd33d", fontcolor="#0d1117"];
+    i_imm [label="imm4 [3:0]\n(sign-ext)", fillcolor="#ff7b72", fontcolor="#0d1117"];
     i_op -> i_rd -> i_rs1 -> i_imm [style=invis];
   }
 
-  /* ---- Format I' (MOVI) ---- */
+  /* ---- Format I': Load Immediate (MOVI) ---- */
   subgraph cluster_imovi {
-    graph [label="Format I' — Load Immediate (MOVI)", fontname="monospace", fontsize=14,
-           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
-    m_op  [shape=box, style="filled", fillcolor="#58a6ff", fontcolor="#0d1117", label="opcode\n[15:12]"];
-    m_rd  [shape=box, style="filled", fillcolor="#3fb950", fontcolor="#0d1117", label="rd\n[11:8]"];
-    m_imm [shape=box, style="filled", fillcolor="#ff7b72", fontcolor="#0d1117", label="imm8\n[7:0] (unsigned)"];
+    graph [label="Format I′ — Load Immediate  (MOVI)", fontname="Helvetica,Arial,sans-serif", fontsize=14,
+           fontcolor="#c9d1d9", color="#3fb950", style="filled", fillcolor="#161b22", penwidth=1.6];
+    m_op  [label="opcode [15:12]\n0x9", fillcolor="#58a6ff", fontcolor="#0d1117"];
+    m_rd  [label="rd [11:8]", fillcolor="#3fb950", fontcolor="#0d1117"];
+    m_imm [label="imm8 [7:0]\n(zero-ext)", fillcolor="#ff7b72", fontcolor="#0d1117"];
     m_op -> m_rd -> m_imm [style=invis];
   }
 
-  /* ---- Format M (LOAD/STORE) ---- */
+  /* ---- Format M: Memory (LOAD/STORE) ---- */
   subgraph cluster_m {
-    graph [label="Format M — Memory (LOAD, STORE)", fontname="monospace", fontsize=14,
-           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
-    mem_op  [shape=box, style="filled", fillcolor="#58a6ff", fontcolor="#0d1117", label="opcode\n[15:12]"];
-    mem_reg [shape=box, style="filled", fillcolor="#3fb950", fontcolor="#0d1117", label="rd/rs\n[11:8]"];
-    mem_base[shape=box, style="filled", fillcolor="#ffd33d", fontcolor="#0d1117", label="base\n[7:4]"];
-    mem_off [shape=box, style="filled", fillcolor="#ff7b72", fontcolor="#0d1117", label="offset4\n[3:0] (signed)"];
+    graph [label="Format M — Memory  (LOAD, STORE)", fontname="Helvetica,Arial,sans-serif", fontsize=14,
+           fontcolor="#c9d1d9", color="#ffd33d", style="filled", fillcolor="#161b22", penwidth=1.6];
+    mem_op  [label="opcode [15:12]\n0xC / 0xD", fillcolor="#58a6ff", fontcolor="#0d1117"];
+    mem_reg [label="reg [11:8]", fillcolor="#3fb950", fontcolor="#0d1117"];
+    mem_base[label="base [7:4]", fillcolor="#ffd33d", fontcolor="#0d1117"];
+    mem_off [label="offset4 [3:0]\n(sign-ext)", fillcolor="#ff7b72", fontcolor="#0d1117"];
     mem_op -> mem_reg -> mem_base -> mem_off [style=invis];
   }
 
-  /* ---- Format B (Branch) ---- */
+  /* ---- Format B: Branch (PC-relative) ---- */
   subgraph cluster_b {
-    graph [label="Format B — Branch (PC-relative)", fontname="monospace", fontsize=14,
-           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
-    b_op   [shape=box, style="filled", fillcolor="#58a6ff", fontcolor="#0d1117", label="opcode\n[15:12]"];
-    b_cond [shape=box, style="filled", fillcolor="#d29922", fontcolor="#0d1117", label="cond\n[11:8]"];
-    b_off  [shape=box, style="filled", fillcolor="#ff7b72", fontcolor="#0d1117", label="offset8\n[7:0] (signed)"];
+    graph [label="Format B — Branch / Jump  (PC-relative)", fontname="Helvetica,Arial,sans-serif", fontsize=14,
+           fontcolor="#c9d1d9", color="#d29922", style="filled", fillcolor="#161b22", penwidth=1.6];
+    b_op   [label="opcode [15:12]\n0xE", fillcolor="#58a6ff", fontcolor="#0d1117"];
+    b_cond [label="cond [11:8]", fillcolor="#d29922", fontcolor="#0d1117"];
+    b_off  [label="offset8 [7:0]\n(sign-ext)", fillcolor="#ff7b72", fontcolor="#0d1117"];
     b_op -> b_cond -> b_off [style=invis];
   }
 
-  /* ---- Format S (Special) ---- */
+  /* ---- Format S: Special / Control ---- */
   subgraph cluster_s {
-    graph [label="Format S — Special / Control", fontname="monospace", fontsize=14,
-           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
-    s_op    [shape=box, style="filled", fillcolor="#58a6ff", fontcolor="#0d1117", label="opcode\n[15:12]"];
-    s_subop [shape=box, style="filled", fillcolor="#d29922", fontcolor="#0d1117", label="subop\n[11:8]"];
-    s_rs    [shape=box, style="filled", fillcolor="#ffd33d", fontcolor="#0d1117", label="rs\n[7:4]"];
-    s_unused[shape=box, style="filled", fillcolor="#161b22", fontcolor="#6e7681", label="unused\n[3:0]"];
+    graph [label="Format S — Special / Control", fontname="Helvetica,Arial,sans-serif", fontsize=14,
+           fontcolor="#c9d1d9", color="#d29922", style="filled", fillcolor="#161b22", penwidth=1.6];
+    s_op    [label="opcode [15:12]\n0xF", fillcolor="#58a6ff", fontcolor="#0d1117"];
+    s_subop [label="subop [11:8]", fillcolor="#d29922", fontcolor="#0d1117"];
+    s_rs    [label="rs [7:4]\n(unused for NOP/HALT/RET)", fillcolor="#ffd33d", fontcolor="#0d1117"];
+    s_unused[label="unused [3:0]", fillcolor="#21262d", fontcolor="#6e7681", color="#6e7681"];
     s_op -> s_subop -> s_rs -> s_unused [style=invis];
   }
 
   /* ---- Field color legend ---- */
   subgraph cluster_legend {
-    graph [label="Field color legend", fontname="monospace", fontsize=13,
+    graph [label="Field Color Legend", fontname="Helvetica,Arial,sans-serif", fontsize=13,
            fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
-    leg_op  [shape=box, style="filled", fillcolor="#58a6ff", fontcolor="#0d1117", label="opcode (blue)"];
-    leg_rd  [shape=box, style="filled", fillcolor="#3fb950", fontcolor="#0d1117", label="destination reg (green)"];
-    leg_rs  [shape=box, style="filled", fillcolor="#ffd33d", fontcolor="#0d1117", label="source reg (amber)"];
-    leg_imm [shape=box, style="filled", fillcolor="#ff7b72", fontcolor="#0d1117", label="immediate / offset (red)"];
-    leg_cond[shape=box, style="filled", fillcolor="#d29922", fontcolor="#0d1117", label="branch condition (orange)"];
-    leg_un  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#6e7681", label="unused (gray)"];
-  leg_op -> leg_rd -> leg_rs -> leg_imm -> leg_cond -> leg_un [style=invis];
+    leg_op  [label="opcode", fillcolor="#58a6ff", fontcolor="#0d1117"];
+    leg_rd  [label="destination reg", fillcolor="#3fb950", fontcolor="#0d1117"];
+    leg_rs  [label="source reg", fillcolor="#ffd33d", fontcolor="#0d1117"];
+    leg_imm [label="immediate / offset", fillcolor="#ff7b72", fontcolor="#0d1117"];
+    leg_cond[label="branch condition", fillcolor="#d29922", fontcolor="#0d1117"];
+    leg_un  [label="unused", fillcolor="#21262d", fontcolor="#6e7681", color="#6e7681"];
+    leg_op -> leg_rd -> leg_rs -> leg_imm -> leg_cond -> leg_un [style=invis];
   }
 }
