@@ -1,0 +1,73 @@
+digraph isa_datapath_relationship {
+  graph [bgcolor="#0d1117",
+         rankdir=LR, labelloc="t", fontsize=17, fontname="monospace",
+         nodesep=0.5, ranksep=1.1, splines=true, pad=0.5,
+         fontcolor="#c9d1d9",
+         label="DUSTIN-16 ISA — Datapath Relationship\nInstruction → Control → Register File / ALU / PC / Memory (future)"];
+  node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
+         fontname="monospace", fontsize=12, penwidth=1.4];
+  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="monospace", fontsize=10, arrowsize=0.7];
+
+  /* ---- Instruction memory (future) ---- */
+  imem [shape=parallelogram, label="Instruction memory\n(16-bit words,\nfuture module)", style="filled", fillcolor="#161b22"];
+
+  /* ---- Instruction register / decode ---- */
+  ir   [shape=box, label="Instruction Register\n(16-bit, current opcode)", style="filled", fillcolor="#161b22"];
+  ctrl [shape=box, label="Control Unit\n(decodes opcode,\ngenerates write enables,\nflag enables, ALU sel,\nPC mux select)", style="filled", fillcolor="#161b22"];
+
+  /* ---- Register file ---- */
+  subgraph cluster_rf {
+    graph [label="Register File (dustin16_register_file)", fontname="monospace", fontsize=14,
+           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
+    rf [label="16 × 16-bit regs\nR0–R15\nwrite_enable\nread_addr_a/b\nwrite_addr\nwrite_data", style="filled", fillcolor="#161b22"];
+  }
+
+  /* ---- ALU ---- */
+  subgraph cluster_alu {
+    graph [label="ALU (dustin16_alu_16bit)", fontname="monospace", fontsize=14,
+           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
+    alu [label="a, b, alu_op[2:0]\nresult[15:0]\nzero, negative,\ncarry_out, overflow", style="filled", fillcolor="#161b22"];
+  }
+
+  /* ---- PC ---- */
+  pc [shape=cylinder, label="Program Counter\n(16-bit,\nreset 0x0000,\n+1 word / instr)", style="filled", fillcolor="#161b22"];
+
+  /* ---- Data memory (future) ---- */
+  dmem [shape=parallelogram, label="Data memory\n(16-bit words,\nfuture module)", style="filled", fillcolor="#161b22"];
+
+  /* ---- Flags register (future, outside reg file) ---- */
+  flags [shape=box, label="Status Flags\n(Z, N, C, V)\n(outside reg file)", style="filled", fillcolor="#161b22"];
+
+  /* ---- Connections ---- */
+  edge [color="#8b949e", fontcolor="#58a6ff"];
+
+  imem -> ir [label="fetch (16-bit word)"];
+  ir -> ctrl [label="opcode[15:12]\noperand fields"];
+
+  /* Control → Register file */
+  ctrl -> rf [label="write_enable\nwrite_addr\nwrite_data"];
+  rf -> ctrl [label="read_data_a\nread_data_b (async)"];
+
+  /* Control → ALU */
+  ctrl -> alu [label="alu_op select"];
+  rf -> alu [label="read_data → a / b"];
+  alu -> rf [label="result → write_data"];
+
+  /* Control → PC */
+  ctrl -> pc [label="PC mux select\n(next / branch / call / ret)"];
+  pc -> imem [label="read address"];
+  pc -> ctrl [label="PC value (for CALL return address)"];
+
+  /* ALU → Flags */
+  alu -> flags [label="zero, negative,\ncarry_out, overflow"];
+  flags -> ctrl [label="branch condition test"];
+
+  /* Control → Data memory */
+  ctrl -> dmem [label="load/store enable\naddress\nwrite_data"];
+  dmem -> ctrl [label="read_data"];
+
+  /* ---- Groupings ---- */
+  { rank=same; imem; ir; ctrl; }
+  { rank=same; rf; alu; pc; }
+  { rank=same; flags; dmem; }
+}

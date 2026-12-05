@@ -145,6 +145,11 @@ diagram-regfile:
 	mkdir -p docs/images
 	$(DOT) -Tsvg $(ARCH_REGFILE_DOT) -o $(ARCH_REGFILE_SVG)
 
+# Validate the ISA specification (no duplicate opcodes, no overlapping fields,
+# example encodings round-trip, ALU mappings valid).
+validate-isa:
+	$(PYTHON) scripts/validate_isa.py
+
 # Regenerate the README waveform SVG from the VCD.
 # Renders docs/images/adder-4bit-waveform.svg from build/adder_4bit.vcd
 # using only the Python standard library.
@@ -165,4 +170,4 @@ images: diagram-adder4 sim-adder4 diagram-regfile
 
 # Mark every target above as "phony" so make always runs them, even if a
 # file or directory happens to share the same name.
-.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile
+.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile validate-isa

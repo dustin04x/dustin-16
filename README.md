@@ -8,7 +8,7 @@ A custom 16-bit CPU built from the ground up for learning digital hardware desig
 
 DUSTIN-16 is an educational project that constructs a 16-bit CPU entirely from scratch using SystemVerilog. The goal is to learn digital hardware design by implementing every component — starting with basic arithmetic units and progressing through the ALU, register file, instruction decode, control logic, and memory interface. No third-party IP cores or pre-built CPU frameworks are used; every module is written and verified by hand.
 
-This repository currently contains verified arithmetic building blocks: a 4-bit ripple-carry adder, a 16-bit ripple-carry adder built hierarchically from four 4-bit blocks, and a 16-bit ALU (ADD/SUB/AND/OR/XOR/NOT) that reuses the 16-bit adder. Each component has a self-checking testbench, waveform visualization, and architectural diagrams. The ALU is a verified, standalone datapath block that will later be integrated into the CPU.
+This repository currently contains verified arithmetic building blocks: a 4-bit ripple-carry adder, a 16-bit ripple-carry adder built hierarchically from four 4-bit blocks, a 16-bit ALU (ADD/SUB/AND/OR/XOR/NOT) that reuses the 16-bit adder, and a 16×16-bit register file with dual-read/single-write ports. An ISA v0.1 specification (`docs/ISA.md`) defines the machine-code encoding, register conventions, memory model, program counter semantics, and flag behavior — ready for the instruction decoder and control unit in the next milestone.
 
 ---
 
@@ -260,6 +260,67 @@ The VCD (`build/register_file_16bit.vcd`) records all inputs, outputs, and the i
 
 ---
 
+## Instruction Set Architecture (ISA) v0.1
+
+DUSTIN-16 now has a formal instruction set specification in `docs/ISA.md`. The ISA is designed to be implementable using only the existing verified hardware — the 16-bit ALU and the 16×16-bit register file — with no RTL changes required.
+
+### Design highlights
+
+- **16-bit fixed-width instructions** — every instruction is one 16-bit word; the top nibble (`[15:12]`) is the primary opcode.
+- **16 general-purpose 16-bit registers** (R0–R15), 4-bit register identifiers. R0 is writable (no hardwired zero).
+- **Two asynchronous read ports, one synchronous write port** — matches the register file exactly.
+- **ALU ops reused directly** — ADD/SUB/AND/OR/XOR/NOT map 1:1 to existing `alu_16bit.sv` opcodes; the ALU is not modified.
+- **Separate status flags** (Z, N, C, V) held outside the register file; conditional branches test single flags.
+- **Word-addressable memory** — 16-bit words, 16-bit address space (65,536 words), base + 4-bit signed offset addressing for LOAD/STORE.
+- **16-bit PC** — reset at 0x0000, advances one word per instruction; PC-relative branches, CALL/RET via link register R15.
+
+### Instruction formats
+
+| Format | Bits [15:12] | Instructions | Layout |
+|--------|-------------|--------------|--------|
+| R | 0x2–0x7 | ADD, SUB, AND, OR, XOR, NOT | opcode(4) + rd(4) + rs1(4) + rs2(4) |
+| I | 0x8 | ADDI | opcode(4) + rd(4) + rs1(4) + imm4(4, signed) |
+| I' | 0x9 | MOVI | opcode(4) + rd(4) + imm8(8, unsigned) |
+| M | 0xC, 0xD | LOAD, STORE | opcode(4) + reg(4) + base(4) + offset4(4, signed) |
+| B | 0xE | BEQ, BNE, BMI, BPL, BCS, BCC, BVS, BVC, JMP | opcode(4) + cond(4) + offset8(8, signed) |
+| S | 0xF | NOP, HALT, RET, JMP_R, CALL | opcode(4) + subop(4) + rs(4) + unused(4) |
+| — | 0xA, 0xB | reserved | undefined (trap) |
+
+![ISA instruction formats](docs/images/isa-instruction-formats.svg)
+
+*Instruction format bit layouts: primary opcode at [15:12], operand fields interpreted per format. Blue = opcode, green = destination register, amber = source register, red = immediate/offset, orange = branch condition, gray = unused.*
+
+### Status flags
+
+| Flag | Meaning | Updated by |
+|------|---------|------------|
+| Z | Result == 0 | ADD, SUB, AND, OR, XOR, NOT, ADDI |
+| N | Result bit 15 | ADD, SUB, AND, OR, XOR, NOT, ADDI |
+| C | Unsigned carry / no-borrow | ADD, SUB, ADDI |
+| V | Signed overflow | ADD, SUB, ADDI |
+
+Logical operations force C=0 and V=0 (as the existing ALU does).
+
+### Example encodings
+
+| Assembly | Machine code | Notes |
+|----------|-------------|-------|
+| `NOP` | `0x0000` | No operation |
+| `ADD r1, r2, r3` | `0x2123` | rd=1, rs1=2, rs2=3 |
+| `ADDI r1, r2, -3` | `0x812D` | imm4=0xD sign-extended = −3 |
+| `MOVI r1, 100` | `0x9164` | imm8=100 (0x64) zero-extended |
+| `LOAD r1, r2, 3` | `0xC123` | rd=1, base=2, offset=+3 words |
+| `BEQ +10` | `0xE00A` | Branch if Z==1, PC-relative +10 words |
+| `CALL r5` | `0xF450` | R15 ← PC+1, PC ← r5 |
+| `RET` | `0xF200` | PC ← R15 |
+
+Full opcode table, binary layouts, flag semantics, PC semantics, and validation results are in [`docs/ISA.md`](docs/ISA.md). A machine-readable validation script (`scripts/validate_isa.py`) confirms the spec has no duplicate opcodes, no overlapping fields, and all example encodings round-trip correctly.
+
+
+
+
+---
+
 ## Waveform Visualization
 
 ![4-bit adder waveform](docs/images/adder-4bit-waveform.svg)
@@ -389,9 +450,11 @@ Directed targets cover reset clearing all registers, single/double writes, simul
 │   ├── tb_alu_16bit.sv       # 6031-case directed + per-op random testbench
 │   └── tb_register_file_16bit.sv   # 4056-case directed + random testbench
 ├── scripts/
-│   └── vcd_waveform.py       # Renders static SVG timing diagram from VCD
+│   ├── vcd_waveform.py       # Renders static SVG timing diagram from VCD
+│   └── validate_isa.py       # Validates ISA spec consistency (no duplicate opcodes, etc.)
 ├── docs/
 │   ├── adder-design.md       # Detailed from-scratch guide
+│   ├── ISA.md                # DUSTIN-16 instruction set architecture specification
 │   ├── adder_4bit_block.dot  # Architectural block diagram source (Graphviz)
 │   └── images/
 │       ├── adder-4bit-architecture.dot
@@ -402,6 +465,9 @@ Directed targets cover reset clearing all registers, single/double writes, simul
 │       ├── adder-16bit-architecture.svg   # 16-bit block diagram
 │       ├── alu-16bit-architecture.dot     # ALU block diagram source
 │       ├── alu-16bit-architecture.svg     # ALU block diagram
+│       ├── isa-instruction-formats.dot        # ISA instruction format bit layouts
+│       ├── isa-instruction-formats.svg        # ISA instruction format diagram
+│       ├── isa-datapath.svg          # ISA-to-hardware datapath relationship
 │       ├── register-file-architecture.dot     # Register file block diagram source
 │       ├── register-file-architecture.svg     # Register file block diagram
 │       ├── ripple-carry-flow.dot
@@ -471,6 +537,9 @@ make test-regfile   # compile + run 4056-case register file testbench
 make sim-regfile    # just compile and simulate the register file
 make wave-regfile   # run register file sim and open GTKWave
 make diagram-regfile # regenerate register file architecture SVG
+
+# ---- ISA validation ----
+make validate-isa   # validate ISA spec consistency (no duplicate opcodes, etc.)
 ```
 
 ### Raw Tool Commands (what `make` runs internally)
@@ -535,13 +604,13 @@ dot -Tsvg docs/images/register-file-architecture.dot -o docs/images/register-fil
 ### Limitations
 
 - **Ripple-carry propagation delay grows with bit width.** Each stage waits for the carry from the stage to its right. Worst-case delay is proportional to the number of bits (4 stages here; 64 stages would be 16× slower). Carry-lookahead and other parallel-prefix schemes address this but are not yet implemented.
-- **No instruction set yet.** The ALU and register file are verified standalone datapath blocks, but no instruction decode, control logic, program counter, branch logic, memory interface, or CPU integration exist yet.
+- **No CPU yet.** The ALU, register file, and ISA v0.1 are verified standalone specifications/blocks, but no instruction decoder, program counter, control logic, memory interface, or CPU integration exists yet.
 
 ### Next Milestones
 
-1. **Instruction decode & control** — define a minimal ISA, build decoder, control signal generation.
-2. **Program counter & branch logic** — sequential fetch, conditional/unconditional branches.
-3. **Memory interface** — instruction/data memory, load/store.
+1. **Instruction decoder & control unit** — decode ISA v0.1 opcodes, generate register-file write enables, ALU selects, PC mux controls.
+2. **Program counter & branch logic** — sequential fetch, PC-relative branches, CALL/RET via link register.
+3. **Memory interface** — instruction/data memory, LOAD/STORE with base+offset addressing.
 4. **Full CPU integration & system-level testbench** — end-to-end program execution.
 
 ---
