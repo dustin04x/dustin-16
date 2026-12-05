@@ -41,6 +41,22 @@ RIPPLE_SVG    = docs/images/ripple-carry-flow.svg
 WAVE_SVG      = docs/images/adder-4bit-waveform.svg
 SCHEMATIC_SVG = docs/images/adder-4bit-schematic.svg
 
+# ---- ISA diagram file names ----
+ISA_OPCODE_DOT     = docs/images/isa-opcode-map.dot
+ISA_OPCODE_SVG     = docs/images/isa-opcode-map.svg
+ISA_REG_DOT        = docs/images/isa-register-map.dot
+ISA_REG_SVG        = docs/images/isa-register-map.svg
+ISA_MEM_DOT        = docs/images/isa-memory-addressing.dot
+ISA_MEM_SVG        = docs/images/isa-memory-addressing.svg
+ISA_FLAG_DOT       = docs/images/isa-flags-conditions.dot
+ISA_FLAG_SVG       = docs/images/isa-flags-conditions.svg
+ISA_FLOW_DOT       = docs/images/isa-execution-flow.dot
+ISA_FLOW_SVG       = docs/images/isa-execution-flow.svg
+ISA_FORMAT_DOT     = docs/images/isa-instruction-formats.dot
+ISA_FORMAT_SVG     = docs/images/isa-instruction-formats.svg
+ISA_DATAPATH_DOT   = docs/images/isa-datapath.dot
+ISA_DATAPATH_SVG   = docs/images/isa-datapath.svg
+
 # By default, `make` with no target runs the verification test.
 all: test-adder4
 
@@ -150,24 +166,35 @@ diagram-regfile:
 validate-isa:
 	$(PYTHON) scripts/validate_isa.py
 
-# Regenerate the README waveform SVG from the VCD.
-# Renders docs/images/adder-4bit-waveform.svg from build/adder_4bit.vcd
-# using only the Python standard library.
-wave-svg: $(VCD)
+# Regenerate all ISA diagrams from Graphviz sources.
+diagram-isa:
 	mkdir -p docs/images
-	$(PYTHON) scripts/vcd_waveform.py
+	$(DOT) -Tsvg $(ISA_OPCODE_DOT) -o $(ISA_OPCODE_SVG)
+	$(DOT) -Tsvg $(ISA_REG_DOT) -o $(ISA_REG_SVG)
+	$(DOT) -Tsvg $(ISA_MEM_DOT) -o $(ISA_MEM_SVG)
+	$(DOT) -Tsvg $(ISA_FLAG_DOT) -o $(ISA_FLAG_SVG)
+	$(DOT) -Tsvg $(ISA_FLOW_DOT) -o $(ISA_FLOW_SVG)
+	$(DOT) -Tsvg $(ISA_FORMAT_DOT) -o $(ISA_FORMAT_SVG)
+	$(DOT) -Tsvg $(ISA_DATAPATH_DOT) -o $(ISA_DATAPATH_SVG)
 
 # Regenerate all README images.
 # Depends on diagram-adder4 (so the synth svg exists) and sim-adder4 (so the VCD is fresh).
 # Creates: architectural block diagram, ripple-carry flow, synthesized schematic, waveform.
-images: diagram-adder4 sim-adder4 diagram-regfile
+images: diagram-adder4 sim-adder4 diagram-regfile diagram-isa
 	mkdir -p docs/images
 	cp $(SYNTH_SVG) $(SCHEMATIC_SVG)
 	$(DOT) -Tsvg $(ARCH_DOT) -o $(ARCH_SVG)
 	$(DOT) -Tsvg $(RIPPLE_DOT) -o $(RIPPLE_SVG)
 	$(DOT) -Tsvg $(ARCH_REGFILE_DOT) -o $(ARCH_REGFILE_SVG)
+	$(DOT) -Tsvg $(ISA_OPCODE_DOT) -o $(ISA_OPCODE_SVG)
+	$(DOT) -Tsvg $(ISA_REG_DOT) -o $(ISA_REG_SVG)
+	$(DOT) -Tsvg $(ISA_MEM_DOT) -o $(ISA_MEM_SVG)
+	$(DOT) -Tsvg $(ISA_FLAG_DOT) -o $(ISA_FLAG_SVG)
+	$(DOT) -Tsvg $(ISA_FLOW_DOT) -o $(ISA_FLOW_SVG)
+	$(DOT) -Tsvg $(ISA_FORMAT_DOT) -o $(ISA_FORMAT_SVG)
+	$(DOT) -Tsvg $(ISA_DATAPATH_DOT) -o $(ISA_DATAPATH_SVG)
 	$(PYTHON) scripts/vcd_waveform.py
 
 # Mark every target above as "phony" so make always runs them, even if a
 # file or directory happens to share the same name.
-.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile validate-isa
+.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile validate-isa diagram-isa

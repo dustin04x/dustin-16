@@ -264,6 +264,10 @@ The VCD (`build/register_file_16bit.vcd`) records all inputs, outputs, and the i
 
 DUSTIN-16 now has a formal instruction set specification in `docs/ISA.md`. The ISA is designed to be implementable using only the existing verified hardware — the 16-bit ALU and the 16×16-bit register file — with no RTL changes required.
 
+![ISA instruction execution flow](docs/images/isa-execution-flow.svg)
+
+*End-to-end execution flow: fetch 16-bit word from instruction memory, decode the opcode and operand fields, read the register file, execute in the ALU or memory, write back, and advance the PC.*
+
 ### Design highlights
 
 - **16-bit fixed-width instructions** — every instruction is one 16-bit word; the top nibble (`[15:12]`) is the primary opcode.
@@ -273,6 +277,10 @@ DUSTIN-16 now has a formal instruction set specification in `docs/ISA.md`. The I
 - **Separate status flags** (Z, N, C, V) held outside the register file; conditional branches test single flags.
 - **Word-addressable memory** — 16-bit words, 16-bit address space (65,536 words), base + 4-bit signed offset addressing for LOAD/STORE.
 - **16-bit PC** — reset at 0x0000, advances one word per instruction; PC-relative branches, CALL/RET via link register R15.
+
+![ISA register map](docs/images/isa-register-map.svg)
+
+*Register map: 16 general-purpose registers (R0–R15). R14 = stack pointer, R15 = link register by software convention. PC and status flags live outside the register file.*
 
 ### Instruction formats
 
@@ -290,7 +298,15 @@ DUSTIN-16 now has a formal instruction set specification in `docs/ISA.md`. The I
 
 *Instruction format bit layouts: primary opcode at [15:12], operand fields interpreted per format. Blue = opcode, green = destination register, amber = source register, red = immediate/offset, orange = branch condition, gray = unused.*
 
+![ISA opcode map](docs/images/isa-opcode-map.svg)
+
+*Opcode map: all 16 primary opcodes at a glance. Assigned opcodes are colored by category (blue = ALU arithmetic, green = data movement, amber = memory, orange = control flow); gray = reserved.*
+
 ### Status flags
+
+![ISA status flags and branch conditions](docs/images/isa-flags-conditions.svg)
+
+*Status flags (Z, N, C, V) produced by the ALU and consumed by the branch condition mux. Each branch condition tests a single flag; signed comparisons require combining flags in software.*
 
 | Flag | Meaning | Updated by |
 |------|---------|------------|
@@ -300,6 +316,12 @@ DUSTIN-16 now has a formal instruction set specification in `docs/ISA.md`. The I
 | V | Signed overflow | ADD, SUB, ADDI |
 
 Logical operations force C=0 and V=0 (as the existing ALU does).
+
+### Memory addressing
+
+![ISA memory addressing](docs/images/isa-memory-addressing.svg)
+
+*Memory addressing: base register plus 4-bit signed offset forms the effective address. LOAD reads from memory into a register; STORE writes a register to memory. All accesses are word-aligned.*
 
 ### Example encodings
 
@@ -313,6 +335,10 @@ Logical operations force C=0 and V=0 (as the existing ALU does).
 | `BEQ +10` | `0xE00A` | Branch if Z==1, PC-relative +10 words |
 | `CALL r5` | `0xF450` | R15 ← PC+1, PC ← r5 |
 | `RET` | `0xF200` | PC ← R15 |
+
+![ISA datapath relationship](docs/images/isa-datapath.svg)
+
+*How the ISA maps onto the existing hardware: instruction register → control unit → register file / ALU / PC / (future) data memory. Status flags flow from the ALU back to the control unit for branch decisions.*
 
 Full opcode table, binary layouts, flag semantics, PC semantics, and validation results are in [`docs/ISA.md`](docs/ISA.md). A machine-readable validation script (`scripts/validate_isa.py`) confirms the spec has no duplicate opcodes, no overlapping fields, and all example encodings round-trip correctly.
 
@@ -465,9 +491,19 @@ Directed targets cover reset clearing all registers, single/double writes, simul
 │       ├── adder-16bit-architecture.svg   # 16-bit block diagram
 │       ├── alu-16bit-architecture.dot     # ALU block diagram source
 │       ├── alu-16bit-architecture.svg     # ALU block diagram
-│       ├── isa-instruction-formats.dot        # ISA instruction format bit layouts
+│       ├── isa-execution-flow.dot           # ISA execution flow diagram source
+│       ├── isa-execution-flow.svg           # ISA execution flow diagram
+│       ├── isa-instruction-formats.dot        # ISA instruction format bit layouts source
 │       ├── isa-instruction-formats.svg        # ISA instruction format diagram
-│       ├── isa-datapath.svg          # ISA-to-hardware datapath relationship
+│       ├── isa-opcode-map.dot             # ISA opcode map source (all 16 opcodes)
+│       ├── isa-opcode-map.svg             # ISA opcode map diagram
+│       ├── isa-register-map.dot           # ISA register map source (R0–R15 roles)
+│       ├── isa-register-map.svg           # ISA register map diagram
+│       ├── isa-memory-addressing.dot      # ISA LOAD/STORE addressing source
+│       ├── isa-memory-addressing.svg      # ISA memory addressing diagram
+│       ├── isa-flags-conditions.dot       # ISA status flags & branch conditions source
+│       ├── isa-flags-conditions.svg       # ISA flags/conditions diagram
+│       ├── isa-datapath.svg               # ISA-to-hardware datapath relationship
 │       ├── register-file-architecture.dot     # Register file block diagram source
 │       ├── register-file-architecture.svg     # Register file block diagram
 │       ├── ripple-carry-flow.dot
@@ -537,6 +573,7 @@ make test-regfile   # compile + run 4056-case register file testbench
 make sim-regfile    # just compile and simulate the register file
 make wave-regfile   # run register file sim and open GTKWave
 make diagram-regfile # regenerate register file architecture SVG
+make diagram-isa     # regenerate all ISA diagrams (opcode map, register map, formats, flags, memory, flow, datapath)
 
 # ---- ISA validation ----
 make validate-isa   # validate ISA spec consistency (no duplicate opcodes, etc.)
@@ -595,6 +632,15 @@ gtkwave build/register_file_16bit.vcd
 
 # Regenerate register file architecture diagram
 dot -Tsvg docs/images/register-file-architecture.dot -o docs/images/register-file-architecture.svg
+
+# Regenerate all ISA diagrams
+dot -Tsvg docs/images/isa-execution-flow.dot -o docs/images/isa-execution-flow.svg
+dot -Tsvg docs/images/isa-instruction-formats.dot -o docs/images/isa-instruction-formats.svg
+dot -Tsvg docs/images/isa-opcode-map.dot -o docs/images/isa-opcode-map.svg
+dot -Tsvg docs/images/isa-register-map.dot -o docs/images/isa-register-map.svg
+dot -Tsvg docs/images/isa-memory-addressing.dot -o docs/images/isa-memory-addressing.svg
+dot -Tsvg docs/images/isa-flags-conditions.dot -o docs/images/isa-flags-conditions.svg
+dot -Tsvg docs/images/isa-datapath.dot -o docs/images/isa-datapath.svg
 ```
 
 ---

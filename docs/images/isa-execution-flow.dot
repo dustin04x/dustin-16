@@ -1,0 +1,37 @@
+digraph isa_execution_flow {
+  graph [bgcolor="#0d1117",
+         rankdir=LR, labelloc="t", fontsize=17, fontname="monospace",
+         nodesep=0.6, ranksep=1.1, splines=true, pad=0.5,
+         fontcolor="#c9d1d9",
+         label="DUSTIN-16 ISA — Instruction Execution Flow (fetch → decode → execute)"];
+  node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
+         fontname="monospace", fontsize=12, penwidth=1.4];
+  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="monospace", fontsize=10, arrowsize=0.7];
+
+  /* ---- Pipeline stages ---- */
+  fetch [shape=box, label="FETCH\nPC → instruction memory\nread 16-bit word", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+  ir [shape=box, label="Instruction Register\n16-bit word", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+  decode [shape=box, label="DECODE\nopcode[15:12]\noperand fields\nregister IDs\nimmediate/offset", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+  regs [shape=box, label="REGISTER FILE READ\n2 async read ports\n(read_addr_a, read_addr_b)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+  execute [shape=box, label="EXECUTE\nALU (alu_op[2:0])\nor memory access\nor PC update", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+  writeback [shape=box, label="WRITEBACK\nregister write\n(sync, write_enable)\nor PC update", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+
+  /* ---- PC feedback ---- */
+  pc [shape=cylinder, label="PC\n(+1 word / branch / call / ret)", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+
+  /* ---- Connections ---- */
+  pc -> fetch [label="PC value"];
+  fetch -> ir [label="16-bit word"];
+  ir -> decode [label="opcode + fields"];
+  decode -> regs [label="reg IDs"];
+  decode -> execute [label="alu_op / ctrl"];
+  regs -> execute [label="read data"];
+  execute -> writeback [label="result"];
+  writeback -> regs [label="write data / addr"];
+  writeback -> pc [label="next PC"];
+  pc -> fetch [label="next fetch address", style=dashed];
+
+  /* ---- Annotation ---- */
+  note [shape=none, fontname="monospace", fontsize=11, fontcolor="#c9d1d9",
+        label="Each instruction = 1 word = 1 addressable memory unit\nPC advances +1 word sequentially unless branch/jump/call/ret"];
+}

@@ -1,0 +1,49 @@
+digraph isa_register_map {
+  graph [bgcolor="#0d1117",
+         rankdir=TB, labelloc="t", fontsize=18, fontname="monospace",
+         nodesep=0.25, ranksep=0.5, splines=true, pad=0.4,
+         fontcolor="#c9d1d9",
+         label="DUSTIN-16 ISA — Register Map (16 × 16-bit registers, 4-bit IDs)"];
+  node  [shape=box, style="filled", fontname="monospace", fontsize=12, penwidth=1.4];
+  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="monospace", fontsize=9, arrowsize=0.6];
+
+  /* ---- Register file block ---- */
+  subgraph cluster_rf {
+    graph [label="Register File (dustin16_register_file)", fontname="monospace", fontsize=14,
+           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
+
+    r0  [label="R0\nwritable\n(not zero)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r1  [label="R1\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r2  [label="R2\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r3  [label="R3\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r4  [label="R4\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r5  [label="R5\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r6  [label="R6\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r7  [label="R7\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r8  [label="R8\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r9  [label="R9\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r10 [label="R10\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r11 [label="R11\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r12 [label="R12\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r13 [label="R13\nGP", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+    r14 [label="R14\nsp (conv.)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+    r15 [label="R15\nlr / ra (conv.)", fillcolor="#2c3e50", fontcolor="#ffd33d", color="#ffd33d"];
+
+    { rank=same; r0; r1; r2; r3; }
+    { rank=same; r4; r5; r6; r7; }
+    { rank=same; r8; r9; r10; r11; }
+    { rank=same; r12; r13; r14; r15; }
+  }
+
+  /* ---- PC separate ---- */
+  pc [shape=cylinder, label="Program Counter\n(16-bit, reset 0x0000,\nNOT a general-purpose register)",
+      fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff"];
+
+  /* ---- Flags separate ---- */
+  flags [shape=box, label="Status Flags\nZ  N  C  V\n(outside register file)",
+         fillcolor="#2c3e50", fontcolor="#ffd33d", color="#ffd33d"];
+
+  /* ---- Ports ---- */
+  ports [shape=none, fontname="monospace", fontsize=11, fontcolor="#c9d1d9",
+         label="Ports: 2 async read (read_addr_a, read_addr_b)  |  1 sync write (write_enable, write_addr, write_data)"];
+}

@@ -1,0 +1,50 @@
+digraph isa_flags_conditions {
+  graph [bgcolor="#0d1117",
+         rankdir=TB, labelloc="t", fontsize=17, fontname="monospace",
+         nodesep=0.3, ranksep=0.8, splines=true, pad=0.5,
+         fontcolor="#c9d1d9",
+         label="DUSTIN-16 ISA — Status Flags & Conditional Branches"];
+  node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
+         fontname="monospace", fontsize=12, penwidth=1.4];
+  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="monospace", fontsize=10, arrowsize=0.7];
+
+  /* ---- ALU produces flags ---- */
+  alu [shape=box, label="ALU\nresult[15:0]\nzero, negative,\ncarry_out, overflow", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+
+  /* ---- Flags ---- */
+  subgraph cluster_flags {
+    graph [label="Status Flag Register (outside GPR file)", fontname="monospace", fontsize=13,
+           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
+    z [shape=box, label="Z\nZero\nresult == 0", fillcolor="#161b22", fontcolor="#58a6ff", color="#58a6ff"];
+    n [shape=box, label="N\nNegative\nresult[15]", fillcolor="#161b22", fontcolor="#ffd33d", color="#ffd33d"];
+    c [shape=box, label="C\nCarry / no-borrow\n(ADD, SUB, ADDI)", fillcolor="#161b22", fontcolor="#d29922", color="#d29922"];
+    v [shape=box, label="V\nOverflow\n(signed)", fillcolor="#161b22", fontcolor="#ff7b72", color="#ff7b72"];
+    z -> n -> c -> v [style=invis];
+  }
+
+  /* ---- ALU -> flags ---- */
+  alu -> z; alu -> n; alu -> c; alu -> v;
+
+  /* ---- Branch condition mux ---- */
+  bmux [shape=box, label="Branch Condition Mux\ncond[3:0] selects flag test", fillcolor="#2c3e50", fontcolor="#c9d1d9", color="#30363d"];
+
+  flags -> bmux [label="Z, N, C, V"];
+
+  /* ---- Branch decisions ---- */
+  beq [shape=box, label="BEQ\n(Z==1)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+  bne [shape=box, label="BNE\n(Z==0)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+  bmi [shape=box, label="BMI\n(N==1)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+  bpl [shape=box, label="BPL\n(N==0)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+  bcs [shape=box, label="BCS\n(C==1)\na ≥ b unsigned", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+  bcc [shape=box, label="BCC\n(C==0)\na < b unsigned", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+  bvs [shape=box, label="BVS\n(V==1)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+  bvc [shape=box, label="BVC\n(V==0)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+  jmp [shape=box, label="JMP\n(always)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+
+  bmux -> beq; bmux -> bne; bmux -> bmi; bmux -> bpl;
+  bmux -> bcs; bmux -> bcc; bmux -> bvs; bmux -> bvc; bmux -> jmp;
+
+  /* ---- Notes ---- */
+  note [shape=none, fontname="monospace", fontsize=11, fontcolor="#c9d1d9",
+        label="C and V forced to 0 for AND/OR/XOR/NOT (ALU hardwired)\nSigned comparisons use N XOR V — software combines flags in v0.1"];
+}
