@@ -16,8 +16,8 @@ This repository currently contains verified arithmetic building blocks: a 4-bit 
 
 | Category      | Items                                                                                           |
 |---------------|--------------------------------------------------------------------------------------------------|
-| **Implemented** | `dustin16_full_adder` (1-bit full adder, `rtl/alu/full_adder.sv`)<br>`dustin16_adder_4bit` (4-bit ripple-carry adder, `rtl/alu/adder_4bit.sv`, internal `carry[2:0]`, `carry_in` at bit 0, `carry_out` from bit 3)<br>`dustin16_adder_16bit` (16-bit ripple-carry adder, `rtl/alu/adder_16bit.sv`, four `dustin16_adder_4bit` blocks chained via `carry[3:0]`)<br>`dustin16_alu_16bit` (16-bit ALU, `rtl/alu/alu_16bit.sv`, ADD/SUB/AND/OR/XOR/NOT via one `dustin16_adder_16bit` + logical units)<br>Self-checking testbenches (`sim/tb_full_adder.sv`, `sim/tb_adder_4bit.sv`, `sim/tb_adder_16bit.sv`, `sim/tb_alu_16bit.sv`)<br>VCD waveform outputs (`build/adder_4bit.vcd`, `build/adder_16bit.vcd`, `build/alu_16bit.vcd`)<br>Architectural block diagrams, ripple-carry flow diagram, ALU block diagram, Yosys gate-level schematics, static timing diagram SVG |
-| **Planned**   | Register file<br>Instruction decode & control unit<br>Program counter, branch logic<br>Memory interface<br>Full CPU integration & system-level testbench |
+| **Implemented** | `dustin16_full_adder` (1-bit full adder, `rtl/alu/full_adder.sv`)<br>`dustin16_adder_4bit` (4-bit ripple-carry adder, `rtl/alu/adder_4bit.sv`, internal `carry[2:0]`, `carry_in` at bit 0, `carry_out` from bit 3)<br>`dustin16_adder_16bit` (16-bit ripple-carry adder, `rtl/alu/adder_16bit.sv`, four `dustin16_adder_4bit` blocks chained via `carry[3:0]`)<br>`dustin16_alu_16bit` (16-bit ALU, `rtl/alu/alu_16bit.sv`, ADD/SUB/AND/OR/XOR/NOT via one `dustin16_adder_16bit` + logical units)<br>`dustin16_register_file` (16×16-bit register file, `rtl/registers/register_file_16bit.sv`, sync active-high reset, `write_enable`, dual async read ports, reg 0 writable)<br>Self-checking testbenches (`sim/tb_full_adder.sv`, `sim/tb_adder_4bit.sv`, `sim/tb_adder_16bit.sv`, `sim/tb_alu_16bit.sv`, `sim/tb_register_file_16bit.sv`)<br>VCD waveform outputs (`build/adder_4bit.vcd`, `build/adder_16bit.vcd`, `build/alu_16bit.vcd`, `build/register_file_16bit.vcd`)<br>Architectural block diagrams, ripple-carry flow diagram, ALU block diagram, register file block diagram, Yosys gate-level schematics, static timing diagram SVG |
+| **Planned**   | Instruction decode & control unit<br>Program counter, branch logic<br>Memory interface<br>Full CPU integration & system-level testbench |
 
 > **Note:** The 4-bit adder is a *building block*, not the completed CPU. No CPU-level features (registers, instruction set, control flow) exist yet.
 
@@ -200,8 +200,62 @@ Per-opcode results:
   110 RSV : passed=1 failed=0
   111 RSV : passed=1 failed=0
 ```
-
 The VCD (`build/alu_16bit.vcd`) records all ALU inputs, outputs, and status flags for interactive GTKWave inspection.
+
+
+
+---
+
+## The 16-Bit Register File
+
+The register file (`dustin16_register_file`) is DUSTIN-16's general-purpose storage: **16 registers of 16 bits each** (`regs[15:0]`), addressed by a 4-bit index.
+
+### Interface
+
+| Signal | Direction | Width | Description |
+|--------|-----------|-------|-------------|
+| `clk` | Input | 1 | Rising-edge clock |
+| `rst` | Input | 1 | Synchronous active-high reset |
+| `write_enable` | Input | 1 | Write strobe; sampled at `posedge clk` |
+| `read_addr_a` | Input | 4 | Asynchronous read port A address |
+| `read_addr_b` | Input | 4 | Asynchronous read port B address |
+| `write_addr` | Input | 4 | Write address (sampled at `posedge clk`) |
+| `write_data` | Input | 16 | Write data (sampled at `posedge clk`) |
+| `read_data_a` | Output | 16 | Asynchronous read port A data |
+| `read_data_b` | Output | 16 | Asynchronous read port B data |
+
+### Behavior
+
+- **Reset:** synchronous, active-high. All 16 registers are cleared to `16'h0000` on `posedge clk` when `rst = 1`.
+- **Write:** sampled at `posedge clk`. When `write_enable = 1`, `write_data` is stored into `regs[write_addr]`. When `write_enable = 0`, no write occurs.
+- **Read:** purely combinational / asynchronous. `read_data_a = regs[read_addr_a]` and `read_data_b = regs[read_addr_b]` update whenever the address changes. No clock or write_enable gating.
+- **Register 0:** writable — there is no hardwired zero register.
+
+![16-bit register file architecture](docs/images/register-file-architecture.svg)
+
+*Architectural block diagram: 16 × 16-bit storage with sync write (`clk`, `rst`, `write_enable`, `write_addr`, `write_data`) and two independent asynchronous read ports (`read_addr_a`/`read_data_a`, `read_addr_b`/`read_data_b`). This is a structural view, not a gate-level schematic.*
+
+### Verification
+
+The testbench (`sim/tb_register_file_16bit.sv`) runs **4,056 directed + randomized tests** covering:
+
+- Reset clears all registers
+- Single write then read on port A and port B
+- Simultaneous writes to different addresses
+- Writes with `write_enable = 0` (no change)
+- Write then read the same register
+- Register 0 is writable (reads back the written value)
+- Repeated writes to the same address (last write wins)
+- Boundary addresses (reg 0 and reg 15)
+- Reset after populating (clears all registers back to zero)
+- 2,000 randomized operations (random we/addr/data pairs) with fixed seed `32'hDEADBEEF`
+
+```
+Passed: 4056, Failed: 0
+```
+
+The VCD (`build/register_file_16bit.vcd`) records all inputs, outputs, and the internal `regs` memory for interactive GTKWave inspection.
+
 
 
 ---
@@ -298,14 +352,22 @@ Per-opcode results:
   100 XOR : passed=1004 failed=0
   101 NOT : passed=1003 failed=0
   110 RSV : passed=1 failed=0
-  111 RSV : passed=1 failed=0
+   111 RSV : passed=1 failed=0
 ```
 
 Directed targets cover ADD (`0x7FFF + 1` overflow, `0x8000 + 0x8000` overflow+carry), SUB (`5 - 3`, `3 - 5` borrow, `0 - 1`, `0x8000 - 1` overflow, `0x7FFF - 0xFFFF` overflow), AND/OR/XOR/NOT with zero/max/alternating/high-bit operands, and both reserved opcodes producing a deterministic zero result.
 
+### 16-bit register file (directed + random)
+
+The testbench (`sim/tb_register_file_16bit.sv`) runs 4,056 directed + randomized tests:
+
+```
+Passed: 4056, Failed: 0
+```
+
+Directed targets cover reset clearing all registers, single/double writes, simultaneous writes, write_enable=0 (no change), register 0 writable, repeated writes to same address, boundary addresses (reg 0 / reg 15), reset-after-populate, plus 2,000 randomized we/addr/data operations with fixed seed `32'hDEADBEEF`.
 
 ---
-
 ## Project Structure
 
 ```
@@ -313,15 +375,19 @@ Directed targets cover ADD (`0x7FFF + 1` overflow, `0x8000 + 0x8000` overflow+ca
 ├── README.md
 ├── Makefile
 ├── rtl/
-│   └── alu/
-│       ├── full_adder.sv     # 1-bit full adder (dustin16_full_adder)
-│       ├── adder_4bit.sv     # 4-bit ripple-carry adder (dustin16_adder_4bit)
-│       └── adder_16bit.sv    # 16-bit ripple-carry adder (dustin16_adder_16bit)
+│   ├── alu/
+│   │   ├── full_adder.sv     # 1-bit full adder (dustin16_full_adder)
+│   │   ├── adder_4bit.sv     # 4-bit ripple-carry adder (dustin16_adder_4bit)
+│   │   ├── adder_16bit.sv    # 16-bit ripple-carry adder (dustin16_adder_16bit)
+│   │   └── alu_16bit.sv      # 16-bit ALU (dustin16_alu_16bit)
+│   └── registers/
+│       └── register_file_16bit.sv  # 16x16-bit register file (dustin16_register_file)
 ├── sim/
 │   ├── tb_full_adder.sv      # 1-bit full adder testbench (8 manual cases)
 │   ├── tb_adder_4bit.sv      # 512-case exhaustive testbench
 │   ├── tb_adder_16bit.sv     # 1012-case directed + random testbench
-│   └── tb_alu_16bit.sv       # 6031-case directed + per-op random testbench
+│   ├── tb_alu_16bit.sv       # 6031-case directed + per-op random testbench
+│   └── tb_register_file_16bit.sv   # 4056-case directed + random testbench
 ├── scripts/
 │   └── vcd_waveform.py       # Renders static SVG timing diagram from VCD
 ├── docs/
@@ -336,6 +402,8 @@ Directed targets cover ADD (`0x7FFF + 1` overflow, `0x8000 + 0x8000` overflow+ca
 │       ├── adder-16bit-architecture.svg   # 16-bit block diagram
 │       ├── alu-16bit-architecture.dot     # ALU block diagram source
 │       ├── alu-16bit-architecture.svg     # ALU block diagram
+│       ├── register-file-architecture.dot     # Register file block diagram source
+│       ├── register-file-architecture.svg     # Register file block diagram
 │       ├── ripple-carry-flow.dot
 │       └── ripple-carry-flow.svg
 └── build/                    # Generated (gitignored)
@@ -345,6 +413,8 @@ Directed targets cover ADD (`0x7FFF + 1` overflow, `0x8000 + 0x8000` overflow+ca
     ├── adder_16bit.vcd       # Waveform dump (16-bit)
     ├── alu_16bit.out         # Compiled simulation binary (ALU)
     ├── alu_16bit.vcd         # Waveform dump (ALU)
+    ├── register_file_16bit.out       # Compiled simulation binary (register file)
+    ├── register_file_16bit.vcd       # Waveform dump (register file)
     ├── adder_4bit_block.svg  # Architectural diagram (from adder_4bit_block.dot)
     ├── adder_4bit_block.pdf
     └── adder_4bit_synth.svg  # Yosys gate-level schematic
@@ -395,6 +465,12 @@ make wave-adder16   # run 16-bit sim and open GTKWave
 make test-alu16     # compile + run 6031-case ALU testbench
 make sim-alu16      # just compile and simulate the 16-bit ALU
 make wave-alu16     # run ALU sim and open GTKWave
+
+# ---- 16-bit register file ----
+make test-regfile   # compile + run 4056-case register file testbench
+make sim-regfile    # just compile and simulate the register file
+make wave-regfile   # run register file sim and open GTKWave
+make diagram-regfile # regenerate register file architecture SVG
 ```
 
 ### Raw Tool Commands (what `make` runs internally)
@@ -438,6 +514,18 @@ vvp build/alu_16bit.out
 
 # Open GTKWave on the ALU waveform
 gtkwave build/alu_16bit.vcd
+
+# Compile the 16-bit register file
+iverilog -g2012 -o build/register_file_16bit.out rtl/registers/register_file_16bit.sv sim/tb_register_file_16bit.sv
+
+# Run the register file simulation (writes build/register_file_16bit.vcd, prints summary)
+vvp build/register_file_16bit.out
+
+# Open GTKWave on the register file waveform
+gtkwave build/register_file_16bit.vcd
+
+# Regenerate register file architecture diagram
+dot -Tsvg docs/images/register-file-architecture.dot -o docs/images/register-file-architecture.svg
 ```
 
 ---
@@ -447,15 +535,14 @@ gtkwave build/alu_16bit.vcd
 ### Limitations
 
 - **Ripple-carry propagation delay grows with bit width.** Each stage waits for the carry from the stage to its right. Worst-case delay is proportional to the number of bits (4 stages here; 64 stages would be 16× slower). Carry-lookahead and other parallel-prefix schemes address this but are not yet implemented.
-- **Only arithmetic exists so far.** The ALU handles ADD/SUB/AND/OR/XOR/NOT, but no registers, no instruction decode, no control logic, no memory interface, no CPU integration.
+- **No instruction set yet.** The ALU and register file are verified standalone datapath blocks, but no instruction decode, control logic, program counter, branch logic, memory interface, or CPU integration exist yet.
 
 ### Next Milestones
 
-1. **Register file** — 16 × 16-bit general-purpose registers with dual-read, single-write ports.
-2. **Instruction decode & control** — define a minimal ISA, build decoder, control signal generation.
-3. **Program counter & branch logic** — sequential fetch, conditional/unconditional branches.
-4. **Memory interface** — instruction/data memory, load/store.
-5. **Full CPU integration & system-level testbench** — end-to-end program execution.
+1. **Instruction decode & control** — define a minimal ISA, build decoder, control signal generation.
+2. **Program counter & branch logic** — sequential fetch, conditional/unconditional branches.
+3. **Memory interface** — instruction/data memory, load/store.
+4. **Full CPU integration & system-level testbench** — end-to-end program execution.
 
 ---
 

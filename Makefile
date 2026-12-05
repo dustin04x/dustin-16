@@ -116,6 +116,35 @@ test-alu16: sim-alu16
 wave-alu16: sim-alu16
 	$(GTKWAVE) $(VCD_ALU) &
 
+# ---- 16-bit register file targets ------------------------------------------
+
+SIM_OUT_REGFILE    = $(BUILD)/register_file_16bit.out
+VCD_REGFILE        = $(BUILD)/register_file_16bit.vcd
+TB_REGFILE         = sim/tb_register_file_16bit.sv
+RTL_REGFILE        = rtl/registers/register_file_16bit.sv
+
+ARCH_REGFILE_DOT   = docs/images/register-file-architecture.dot
+ARCH_REGFILE_SVG   = docs/images/register-file-architecture.svg
+
+# Compile the register file and run.
+sim-regfile:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_REGFILE) $(RTL_REGFILE) $(TB_REGFILE)
+	$(VVP) $(SIM_OUT_REGFILE)
+
+# Verification gate for the register file.
+test-regfile: sim-regfile
+	@echo "Verification complete: 16-bit register file test finished."
+
+# Run the register file simulation and open GTKWave in the background.
+wave-regfile: sim-regfile
+	$(GTKWAVE) $(VCD_REGFILE) &
+
+# Regenerate the register file architecture diagram.
+diagram-regfile:
+	mkdir -p docs/images
+	$(DOT) -Tsvg $(ARCH_REGFILE_DOT) -o $(ARCH_REGFILE_SVG)
+
 # Regenerate the README waveform SVG from the VCD.
 # Renders docs/images/adder-4bit-waveform.svg from build/adder_4bit.vcd
 # using only the Python standard library.
@@ -126,13 +155,14 @@ wave-svg: $(VCD)
 # Regenerate all README images.
 # Depends on diagram-adder4 (so the synth svg exists) and sim-adder4 (so the VCD is fresh).
 # Creates: architectural block diagram, ripple-carry flow, synthesized schematic, waveform.
-images: diagram-adder4 sim-adder4
+images: diagram-adder4 sim-adder4 diagram-regfile
 	mkdir -p docs/images
 	cp $(SYNTH_SVG) $(SCHEMATIC_SVG)
 	$(DOT) -Tsvg $(ARCH_DOT) -o $(ARCH_SVG)
 	$(DOT) -Tsvg $(RIPPLE_DOT) -o $(RIPPLE_SVG)
+	$(DOT) -Tsvg $(ARCH_REGFILE_DOT) -o $(ARCH_REGFILE_SVG)
 	$(PYTHON) scripts/vcd_waveform.py
 
 # Mark every target above as "phony" so make always runs them, even if a
 # file or directory happens to share the same name.
-.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16
+.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile

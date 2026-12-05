@@ -1,0 +1,66 @@
+digraph register_file_16bit_architecture {
+  graph [bgcolor="#0d1117",
+         rankdir=LR, labelloc="t", fontsize=18, fontname="monospace",
+         nodesep=0.4, ranksep=1.2, splines=true, pad=0.5,
+         fontcolor="#c9d1d9",
+         label="16-Register File — Architectural Block Diagram\n(16 x 16-bit registers; dual async read ports; sync write; reg 0 writable)"];
+  node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
+         fontname="monospace", fontsize=12, penwidth=1.4];
+  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="monospace", fontsize=10, arrowsize=0.7];
+
+  /* ---- Inputs ---- */
+  clk   [shape=parallelogram, label="clk",   fontcolor="#58a6ff", color="#58a6ff"];
+  rst   [shape=parallelogram, label="rst",   fontcolor="#ff5f56", color="#ff5f56"];
+  we    [shape=parallelogram, label="write_enable", fontcolor="#ffd33d", color="#ffd33d"];
+  ra_a  [shape=parallelogram, label="read_addr_a[3:0]",  fontcolor="#58a6ff", color="#58a6ff"];
+  ra_b  [shape=parallelogram, label="read_addr_b[3:0]",  fontcolor="#58a6ff", color="#58a6ff"];
+  wa    [shape=parallelogram, label="write_addr[3:0]",   fontcolor="#ffd33d", color="#ffd33d"];
+  wd    [shape=parallelogram, label="write_data[15:0]",  fontcolor="#ffd33d", color="#ffd33d"];
+
+  /* ---- Storage cluster ---- */
+  subgraph cluster_storage {
+    graph [label="Storage: 16 x 16-bit registers", fontname="monospace", fontsize=14,
+           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
+    regs [label="regs[15:0]\n(each 16 bits,\nsync reset,\nsync write)", style="filled", fillcolor="#161b22"];
+  }
+
+  /* ---- Read port A ---- */
+  subgraph cluster_read_a {
+    graph [label="Read Port A (async)", fontname="monospace", fontsize=14,
+           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
+    mux_a [label="Read Mux A\n(regs[read_addr_a])", style="filled", fillcolor="#161b22"];
+    rd_a  [shape=parallelogram, label="read_data_a[15:0]", fontcolor="#3fb950", color="#3fb950"];
+  }
+
+  /* ---- Read port B ---- */
+  subgraph cluster_read_b {
+    graph [label="Read Port B (async)", fontname="monospace", fontsize=14,
+           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
+    mux_b [label="Read Mux B\n(regs[read_addr_b])", style="filled", fillcolor="#161b22"];
+    rd_b  [shape=parallelogram, label="read_data_b[15:0]", fontcolor="#3fb950", color="#3fb950"];
+  }
+
+  /* ---- Connections ---- */
+  edge [constraint=false, color="#7c8393", fontcolor="#7c8393"];
+
+  /* Write path */
+  wa -> regs [label="addr"];
+  wd -> regs [label="data"];
+  we -> regs [label="enable"];
+  clk -> regs [label="posedge"];
+  rst -> regs [label="sync reset"];
+
+  /* Read path A */
+  regs -> mux_a [label="all regs"];
+  ra_a -> mux_a [label="select"];
+  mux_a -> rd_a [label="data"];
+
+  /* Read path B */
+  regs -> mux_b [label="all regs"];
+  ra_b -> mux_b [label="select"];
+  mux_b -> rd_b [label="data"];
+
+  /* Groupings */
+  { rank=same; clk; rst; we; }
+  { rank=same; ra_a; ra_b; wa; wd; }
+}
