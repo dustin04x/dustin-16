@@ -75,6 +75,26 @@ diagram-adder4:
 clean:
 	rm -rf $(BUILD)
 
+# ---- 16-bit adder targets ------------------------------------------------
+
+SIM_OUT16    = $(BUILD)/adder_16bit.out
+VCD16        = $(BUILD)/adder_16bit.vcd
+TB16         = sim/tb_adder_16bit.sv
+
+# Compile the 16-bit adder (plus its 4-bit and full-adder dependencies) and run.
+sim-adder16:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT16) rtl/alu/full_adder.sv rtl/alu/adder_4bit.sv rtl/alu/adder_16bit.sv $(TB16)
+	$(VVP) $(SIM_OUT16)
+
+# Verification gate for the 16-bit adder.
+test-adder16: sim-adder16
+	@echo "Verification complete: 16-bit adder test finished."
+
+# Run the 16-bit simulation and open GTKWave in the background.
+wave-adder16: sim-adder16
+	$(GTKWAVE) $(VCD16) &
+
 # Regenerate the README waveform SVG from the VCD.
 # Renders docs/images/adder-4bit-waveform.svg from build/adder_4bit.vcd
 # using only the Python standard library.
@@ -94,4 +114,4 @@ images: diagram-adder4 sim-adder4
 
 # Mark every target above as "phony" so make always runs them, even if a
 # file or directory happens to share the same name.
-.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images
+.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16

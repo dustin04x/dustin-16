@@ -1,0 +1,57 @@
+digraph adder_16bit_architecture {
+  graph [bgcolor="#0d1117",
+         rankdir=LR, labelloc="t", fontsize=20, fontname="monospace",
+         nodesep=0.55, ranksep=1.0, splines=true, pad=0.4,
+         fontcolor="#c9d1d9",
+         label="16-Bit Ripple-Carry Adder — Hierarchical Architecture\n(four dustin16_adder_4bit blocks add0..add3; structural view, NOT gate-level)"];
+  node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
+         fontname="monospace", fontsize=13, penwidth=1.4];
+  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="monospace", fontsize=11, arrowsize=0.8];
+
+  /* ---- 16-bit operand inputs (grouped by 4-bit block) ---- */
+  a0 [shape=parallelogram, label="a[3:0]"];
+  a1 [shape=parallelogram, label="a[7:4]"];
+  a2 [shape=parallelogram, label="a[11:8]"];
+  a3 [shape=parallelogram, label="a[15:12]"];
+  b0 [shape=parallelogram, label="b[3:0]"];
+  b1 [shape=parallelogram, label="b[7:4]"];
+  b2 [shape=parallelogram, label="b[11:8]"];
+  b3 [shape=parallelogram, label="b[15:12]"];
+
+  /* ---- Four 4-bit adder blocks (the structural units) ---- */
+  add0 [label="4-Bit Adder 0\n(add0)"];
+  add1 [label="4-Bit Adder 1\n(add1)"];
+  add2 [label="4-Bit Adder 2\n(add2)"];
+  add3 [label="4-Bit Adder 3\n(add3)"];
+
+  /* ---- Carry backbone: ripples across the four blocks ---- */
+  carry_in  [shape=oval, fillcolor="#161b22", fontcolor="#ffd33d", color="#ffd33d", label="carry_in"];
+  carry_out [shape=oval, fillcolor="#161b22", fontcolor="#ffd33d", color="#ffd33d", label="carry_out"];
+
+  carry_in -> add0  [label="carry_in",  color="#ffd33d", fontcolor="#ffd33d", penwidth=2.0];
+  add0 -> add1 [label="carry[0]", color="#ffd33d", fontcolor="#ffd33d", penwidth=2.0];
+  add1 -> add2 [label="carry[1]", color="#ffd33d", fontcolor="#ffd33d", penwidth=2.0];
+  add2 -> add3 [label="carry[2]", color="#ffd33d", fontcolor="#ffd33d", penwidth=2.0];
+  add3 -> carry_out [label="carry_out", color="#ffd33d", fontcolor="#ffd33d", penwidth=2.0];
+
+  /* ---- Operand inputs into each block ---- */
+  edge [constraint=false];
+  a0 -> add0; b0 -> add0;
+  a1 -> add1; b1 -> add1;
+  a2 -> add2; b2 -> add2;
+  a3 -> add3; b3 -> add3;
+
+  /* ---- Sum outputs ---- */
+  s0 [shape=parallelogram, label="sum[3:0]"];
+  s1 [shape=parallelogram, label="sum[7:4]"];
+  s2 [shape=parallelogram, label="sum[11:8]"];
+  s3 [shape=parallelogram, label="sum[15:12]"];
+
+  add0 -> s0; add1 -> s1; add2 -> s2; add3 -> s3;
+
+  /* keep operands visually grouped with their stage */
+  { rank=same; a0; b0; add0; }
+  { rank=same; a1; b1; add1; }
+  { rank=same; a2; b2; add2; }
+  { rank=same; a3; b3; add3; }
+}
