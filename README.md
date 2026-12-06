@@ -1,915 +1,513 @@
 # DUSTIN-16
 
-A complete 16-bit RISC processor built from scratch: SystemVerilog RTL, its own
-ISA, a Rust assembler, instruction and data memories, an independent reference
-model, and automated end-to-end program verification.
+**A complete 16-bit RISC processor built from scratch — and verified instruction by instruction.**
+
+SystemVerilog RTL · its own ISA · a Rust assembler · an independent Python reference model
+
+<p align="center">
+  <img src="docs/diagrams/01-architecture-overview.svg" alt="DUSTIN-16 architecture: program counter and instruction memory feed an instruction decoder and control unit; the register file and ALU form the datapath; data memory and status flags connect to a branch unit." width="100%">
+</p>
+
+<p align="center"><em>One block diagram of the implemented processor. Solid paths are real hardware; the dashed lines are control signals.</em></p>
+
+<p align="center"><sub>All diagrams are vector SVGs. Open any of them from the <a href="#teaching-diagrams">teaching diagrams table</a> for full resolution.</sub></p>
+
+`Single-cycle` · `16-bit` · `24 instructions` · `16 registers` · `65,536 words of memory` · `ISA v0.1`
+
+[How it works](#how-the-cpu-works) · [Instruction set](#the-instruction-set) · [Examples](#three-programs-traced) · [Verification](#how-we-know-it-works) · [Build it](#build-and-run-it) · [Docs](#documentation)
 
 ---
 
-## Overview
+## What DUSTIN-16 is
 
-DUSTIN-16 implements ISA v0.1: 16-bit fixed-width instructions, 16 general
-purpose 16-bit registers (R0 writable, R14 as software SP, R15 as link
-register), a 16-bit word-addressed PC, 65,536 words of instruction and data
-memory, nine branch conditions, and a single-cycle execution model. The
-processor executes real assembled programs and is checked instruction by
-instruction against a Python reference model written independently of the RTL.
+DUSTIN-16 is a small processor designed from first principles. It has a fixed
+16-bit instruction word, sixteen general-purpose registers, a 16-bit
+word-addressed program counter, separate instruction and data memories, and a
+single-cycle datapath. Every instruction is fetched, decoded, executed and
+committed in one clock cycle.
+
+The project is more than the RTL. A two-pass Rust assembler turns readable
+assembly into memory images. A Python model implements the same ISA without
+sharing any RTL code. A runner executes every directed and randomized program
+on both and compares the complete architectural state after every instruction.
+
+| | |
+|---|---|
+| **Word size** | 16 bits |
+| **Instruction set** | 24 mnemonics, plus `MOV` as an ISA-defined alias for `OR rd, rs, rs` |
+| **Registers** | 16 × 16 bits. R0 is writable. R14 is the software stack pointer; R15 is the architectural link register. Both are ordinary entries in the same register file. |
+| **Memory** | Separate instruction and data memories, 65,536 × 16 bits each, addressed by word index |
+| **Execution** | Single-cycle, non-pipelined. One instruction retires per clock. |
+| **Flags** | Z (zero), N (negative), C (carry / no-borrow), V (signed overflow) |
+| **Control flow** | Nine branch conditions, `JMP_R`, `CALL`, `RET` |
+| **Status** | Implemented and verified end-to-end. The five-stage pipeline is planned, not implemented. |
+
+> **Accuracy note.** Everything in this README describes the RTL in `rtl/` at
+> ISA v0.1. The pipeline in Diagram 10 is explicitly a future direction; no
+> pipelined RTL or measured speedup exists in this repository.
+
+---
+
+## How the CPU works
+
+<p align="center">
+  <img src="docs/diagrams/04-instruction-execution.svg" alt="Six logical stages of ADD R3, R1, R2: fetch word 0x2312 using PC 0x0002, decode opcode 0010 as ADD, read R1=5 and R2=3, compute 8 in the ALU, skip memory, and write 8 into R3 while the PC advances to 3." width="100%">
+</p>
+
+Six things happen for every instruction:
+
+1. **Fetch** — the PC selects one word in instruction memory.
+2. **Decode** — the 16-bit word is split into opcode, register fields and immediates.
+3. **Read** — the register file returns both source operands at once.
+4. **Execute** — the ALU computes a result and the four condition flags.
+5. **Memory** — `LOAD` or `STORE` accesses data memory; other instructions skip this.
+6. **Write back** — the result and new PC commit on the rising clock edge.
+
+These are **logical stages inside one clock cycle**, not pipeline stages. There
+are no pipeline registers, no stalls, and no hazard logic. The next instruction
+is fetched on the next clock edge.
+
+### One instruction, bit by bit
+
+`ADD R3, R1, R2` is encoded as `0x2312`:
+
+```text
+0010  0011  0001  0010
+opcode  rd    rs1   rs2
+ADD     R3    R1    R2
+```
+
+Starting from `R1 = 5` and `R2 = 3`, the ALU produces `8`, writes it to `R3`,
+and the PC advances from `0x0002` to `0x0003`. The flags become `Z=0 N=0 C=0
+V=0`.
+
+---
+
+## Inside the ALU
+
+<details>
+<summary><strong>Open the ALU diagram</strong></summary>
+
+<p align="center">
+  <img src="docs/diagrams/02-alu.svg" alt="ALU block with operand A, operand B, a 3-bit operation selector, a 16-bit result, and Z, N, C, V flags. Worked examples show 5 + 3 = 8, 9 − 4 = 5, and 5 AND 3 = 1." width="100%">
+</p>
+
+</details>
+
+The ALU supports ADD, SUB, AND, OR, XOR and NOT. ADD and SUB share exactly one
+16-bit adder; SUB is implemented as `a + ~b + 1`. AND, OR, XOR and NOT do not
+use the adder.
+
+The Z, N, C and V flags are captured only for ALU operations and `ADDI`.
+`MOVI`, `LOAD`, `STORE`, branches and control instructions leave the flags
+unchanged. Branches read the stored flags; they never write them.
+
+| Operation | Result | Flags |
+|---|---|---|
+| `ADD R3, R1, R2` with 5 + 3 | `0x0008` | Z=0 N=0 C=0 V=0 |
+| `SUB R3, R1, R2` with 9 − 4 | `0x0005` | Z=0 N=0 C=1 V=0 |
+| `AND R3, R1, R2` with 5 & 3 | `0x0001` | Z=0 N=0 C=0 V=0 |
+
+C=1 after SUB means **no borrow** (`a >= b`). C=0 means a borrow occurred. C is
+an unsigned concept; V is signed overflow.
+
+---
+
+## The register file
+
+<details>
+<summary><strong>Open the register-file diagram</strong></summary>
+
+<p align="center">
+  <img src="docs/diagrams/03-register-file.svg" alt="Sixteen 16-bit registers R0 through R15, with R0 marked writable and R14 and R15 marked SP and LR. ADD R3, R1, R2 reads R1=5 and R2=3 through two read ports and writes 8 into R3 through one write port." width="100%">
+</p>
+
+</details>
+
+All sixteen registers are general-purpose and all are writable. There is no
+hardwired zero register. Two registers have architectural or software roles:
+
+- **R14 = SP** — the stack pointer, by software convention.
+- **R15 = LR** — the link register, written by `CALL` and read by `RET`.
+
+Neither role adds a separate hardware resource: both are ordinary entries in
+the same 16-register file, and R15 is selected by the CALL/RET control path.
+
+The register file has two asynchronous read ports and one synchronous write
+port, so `ADD R3, R1, R2` reads both sources in the same cycle and commits the
+result at the edge.
+
+---
+
+## The instruction set
+
+<details>
+<summary><strong>Open the complete instruction-set diagram</strong></summary>
+
+<p align="center">
+  <img src="docs/diagrams/05-instruction-set.svg" alt="DUSTIN-16 instruction set grouped into arithmetic, logical, data movement, memory, branching, subroutines, and processor control, with a short description and assembly example for each category." width="100%">
+</p>
+
+</details>
+
+Instructions fall into seven groups:
+
+| Group | Instructions |
+|---|---|
+| Arithmetic | `ADD`, `SUB`, `ADDI` |
+| Logical | `AND`, `OR`, `XOR`, `NOT` |
+| Data movement | `MOVI`, `MOV` (alias) |
+| Memory | `LOAD`, `STORE` |
+| Branching | `BEQ`, `BNE`, `BMI`, `BPL`, `BCS`, `BCC`, `BVS`, `BVC`, `JMP` |
+| Subroutines | `CALL`, `RET`, `JMP_R` |
+| Processor control | `NOP`, `HALT` |
+
+Every instruction is exactly 16 bits. There are no delay slots, no hidden
+microcode, and no instruction that expands into several machine words. The
+authoritative encodings and operand ranges are in [`docs/ISA.md`](docs/ISA.md).
+
+---
+
+## Three programs, traced
+
+All three programs are assembled and executed by `make test-programs`. Their
+per-instruction traces are compared with the Python reference model, so the
+values below are observed results rather than hand-written expectations.
+
+### A — Arithmetic
+
+[`programs/07_example_arithmetic.asm`](programs/07_example_arithmetic.asm)
 
 ```asm
-; programs/03_call_nested.asm (excerpt)
-        MOVI sp, 0x80          ; software stack pointer
-        MOVI r2, 5             ; address of sub1
-        CALL r2
-        HALT
-sub1:   STORE lr, sp, 0        ; save link register
-        ...
-        RET
+MOVI R1, 5
+MOVI R2, 3
+ADD  R3, R1, R2
+HALT
 ```
 
-## Project status
+| PC | Instruction | R1 | R2 | R3 | Note |
+|---|---|---|---|---|---|
+| 0 | `MOVI R1, 5` | 5 | 0 | 0 | |
+| 1 | `MOVI R2, 3` | 5 | 3 | 0 | |
+| 2 | `ADD R3, R1, R2` | 5 | 3 | 8 | Z=0 N=0 C=0 V=0 |
+| 3 | `HALT` | 5 | 3 | 8 | Not clocked; PC stays at 3 |
 
-| Status | Components |
-|--------|------------|
-| **Implemented and verified** | `dustin16_cpu` single-cycle top level (`rtl/core/dustin16_cpu.sv`)<br>`dustin16_instruction_memory`, `dustin16_data_memory` (65,536 × 16, word-addressed)<br>ALU + single shared 16-bit adder, register file, status register<br>Instruction decoder, immediate generator, branch unit, control unit<br>PC, PC incrementer, next-PC mux, fetch unit<br>Rust assembler `tools/dustin16-as` (labels, symbols, all ISA instructions, hex/mem/bin output)<br>Independent Python reference model `tools/refmodel`<br>Program runner + seeded random suite `tools/runner`<br>Yosys synthesis check of the CPU core |
-| **Verified end-to-end** | 13 directed program images (arithmetic, all branches, CALL/RET nesting, LOAD/STORE, illegal encoding, PC wraparound, HALT) plus 50 seeded random programs, each compared against the reference model (registers, PC, flags, memory writes) |
-| **Planned** | Exceptions/interrupts, byte addressing, shifts, hardware stack, pipelining, timing sign-off |
+Three instructions retire. `HALT` stops fetch and leaves the PC on its own
+address.
 
-`make test-all` runs the complete regression; `make synth` elaborates and
-synthesizes the CPU with Yosys `check -assert`.
+### B — Memory
 
-## Quick start
+[`programs/08_example_memory.asm`](programs/08_example_memory.asm)
 
-```sh
-make test-all          # full regression: modules, CPU, assembler, programs, random
-make test-programs     # assemble programs/*.asm and compare RTL with the model
-make test-random       # 50 seeded random programs
-make synth             # Yosys synthesis of the CPU core
-make lint              # elaboration, Yosys front end, Python, clippy
+```asm
+MOVI  R2, 32         ; base address
+MOVI  R1, 190        ; value to store (0x00BE)
+STORE R1, R2, 0      ; mem[32] <- 190
+MOVI  R1, 0
+LOAD  R3, R2, 0      ; R3 <- mem[32]
+HALT
 ```
 
-Assemble a program and run it:
+| Address | Before | After |
+|---|---|---|
+| `mem[32]` | `0x0000` | `0x00BE` (190) |
+
+Final registers: `R1 = 0`, `R2 = 32`, `R3 = 190`, `R0 = 0`. The effective
+address is `R2 + 0 = 32`; address 32 means the 32nd **word**, not byte 32.
+
+### C — Control flow
+
+[`programs/09_example_loop.asm`](programs/09_example_loop.asm)
+
+```asm
+MOVI R1, 3
+MOVI R3, 0
+loop:
+ADDI R3, R3, 1
+ADDI R1, R1, -1
+BNE  loop
+HALT
+```
+
+The program iterates three times. The decrement is immediately before `BNE`
+because `ADDI` updates the flags.
+
+```text
+PC:  0 → 1 → 2 → 3 → 4 → 2 → 3 → 4 → 2 → 3 → 4 → 5
+```
+
+Eleven instructions retire. Final state: `R1 = 0`, `R3 = 3`, `Z = 1`. The
+`BNE` at PC 4 branches back to word 2 with offset −2 while R1 is non-zero, then
+falls through to `HALT` at word 5.
+
+Two more control-flow traces are in Diagram 7: a taken `BEQ` that skips word 4,
+and a `CALL`/`RET` pair that resumes at the instruction after the call.
+
+---
+
+## How memory works
+
+<p align="center">
+  <img src="docs/diagrams/06-memory-architecture.svg" alt="Instruction memory selected by PC 0x0002 returns ADD at word 2. Data memory is word-addressed; storing 190 to address 32 changes mem[32] from 0 to 0x00BE. LOAD and STORE use base plus a signed 4-bit word offset." width="100%">
+</p>
+
+Instruction memory and data memory are separate arrays. Both are 65,536 words
+of 16 bits. The PC is a word index, so consecutive instructions live at
+addresses 0, 1, 2 — never 0, 2, 4.
+
+`LOAD` and `STORE` use three operands: `LOAD rd, base, offset4`. The effective
+address is:
+
+```text
+EA = (base + sign_extend(offset4)) mod 65536
+```
+
+`offset4` is a signed word offset in −8..+7. There is no byte addressing, no
+auto-increment, and no indexed mode. The notation `LOAD R1, [R2 + 4]` is
+explanatory only; the assembler expects `LOAD R1, R2, 4`.
+
+`LOAD` reads in the same cycle and writes the destination register at the edge.
+`STORE` writes memory at the edge. Neither changes a flag.
+
+---
+
+## Branching, CALL and RET
+
+<details>
+<summary><strong>Open the control-flow diagram</strong></summary>
+
+<p align="center">
+  <img src="docs/diagrams/07-control-flow.svg" alt="Three PC traces: sequential execution 0 to 3; a taken BEQ that jumps from 3 to 5 and skips word 4; and CALL/RET execution 0, 1, 4, 5, 2 with R15 holding return address 2." width="100%">
+</p>
+
+</details>
+
+Normal execution adds one to the PC. Control-flow instructions overwrite it:
+
+- **Conditional branch:** `target = PC_of_branch + sign_extend(offset8)`.
+  Offset is measured in words (−128..+127). The condition tests the stored
+  flags.
+- **`JMP`:** condition `1000`, always taken.
+- **`JMP_R Rs`:** `PC <- Rs`, no link write.
+- **`CALL Rs`:** `R15 <- PC + 1; PC <- Rs`.
+- **`RET`:** `PC <- R15`.
+
+`CALL` saves the address of the instruction *after* the call. In the example,
+`CALL` at PC 1 writes `R15 = 2`, jumps to the subroutine at 4, and `RET` at 5
+returns to 2. R15 is a software convention: a routine that makes another call
+must save it first.
+
+---
+
+## From assembly to machine code
+
+<details>
+<summary><strong>Open the assembler-workflow diagram</strong></summary>
+
+<p align="center">
+  <img src="docs/diagrams/08-assembler-workflow.svg" alt="Assembly workflows from source through parsing, pass-one label resolution, pass-two encoding, a hexadecimal image, instruction memory, and CPU execution. The loop label resolves to word 2 and BNE at word 4 encodes as 0xE1FE." width="100%">
+</p>
+
+</details>
+
+The Rust assembler in `tools/dustin16-as` uses two passes:
+
+1. **Resolve labels.** A label names the word address of the next instruction
+   and does not consume a word. In the loop example, `loop` is word `0x0002`.
+2. **Encode.** With every label known, branches can compute a signed
+   displacement. `BNE loop` at PC 4 becomes `offset = 2 − 4 = −2`, encoded as
+   `0xE1FE`.
 
 ```sh
 make assembler
-./tools/dustin16-as/target/debug/dustin16-as programs/01_arithmetic.asm -f mem -o build/arith.hex
-make sim-program
-python3 tools/runner/run_program.py build/arith.hex
+./tools/dustin16-as/target/debug/dustin16-as programs/09_example_loop.asm -f mem -o build/loop.hex
 ```
 
-## Architecture
-
-![CPU hierarchy](docs/images/cpu-hierarchy.svg)
-
-*Hardware hierarchy. All solid blocks are implemented and verified; the dashed
-note is planned work. See `docs/cpu-architecture.md`.*
-
-![Datapath](docs/images/cpu-datapath.svg)
-
-*Datapath: register-file ports, ALU operand mux, shared adder, flag register,
-effective-address path and writeback mux.*
-
-![Instruction flow](docs/images/cpu-instruction-flow.svg)
-
-*Single-cycle instruction flow, including illegal/HALT termination.*
-
-![Memory interface](docs/images/memory-interface.svg)
-
-*CPU-to-memory ports and latencies. See `docs/memory-architecture.md`.*
-
-## Documentation
-
-| Document | Contents |
-|----------|----------|
-| `docs/ISA.md` | Authoritative ISA v0.1 specification |
-| `docs/cpu-architecture.md` | Execution model, datapath, control flow, verification status |
-| `docs/memory-architecture.md` | Address space, latencies, image format |
-| `docs/interfaces.md` | Module interface contracts (names, widths, reset, latency, encodings) |
-| `docs/assembler.md` | Assembly syntax, labels, outputs, errors |
-| `docs/verification.md` | Reference model, runner, directed/random suites, limitations |
-
-The sections below are the original module-by-module deep dives (adder, ALU,
-register file, control path, fetch). They remain accurate for each block and
-are the best explanation of how the lower layers were built and tested.
+The `mem` output is a `$readmemh` image beginning with `@0000`, ready for the
+simulation. Undefined labels, duplicate labels and out-of-range operands are
+reported with a source line number. See [`docs/assembler.md`](docs/assembler.md).
 
 ---
 
-## The 4-Bit Ripple-Carry Adder
+## How we know it works
 
-### Half Adder vs. Full Adder
+<p align="center">
+  <img src="docs/diagrams/09-verification-architecture.svg" alt="The same program image runs on the RTL CPU and on an independent Python model. Their observed and expected traces are compared field by field: PC, flags, all registers, memory writes, and halt status. The result is PASS or the first divergent instruction." width="100%">
+</p>
 
-A **half adder** adds two bits (`a`, `b`) producing `sum = a ^ b` and `carry = a & b`. It cannot accept an incoming carry, so it cannot be chained.
+The RTL and the Python model are independent implementations of ISA v0.1. The
+runner executes both on the same image and compares:
 
-A **full adder** adds three bits (`a`, `b`, `carry_in`):
+- the PC, ZNVC flags and all 16 registers after **every** retired instruction;
+- every data-memory write and its final value;
+- final halt/illegal status and the retired-instruction count.
 
-```text
-sum       = a ^ b ^ carry_in
-carry_out = (a & b) | ((a ^ b) & carry_in)
-```
+A failure stops at the first divergent instruction and prints the address, raw
+word and differing field. Final-register-only checking would hide bugs; this
+does not.
 
-The `dustin16_full_adder` module computes an intermediate `partial_sum = a ^ b`, then reuses it:
+### Verification gates
 
-```systemverilog
-assign partial_sum = a ^ b;
-assign sum         = partial_sum ^ carry_in;
-assign carry_out   = (a & b) | (partial_sum & carry_in);
-```
-
-### Ripple-Carry Chain
-
-The 4-bit adder (`dustin16_adder_4bit`) instantiates four full adders. The carry ripples leftward (toward more significant bits):
-
-```text
-carry_in → fa0 → fa1 → fa2 → fa3 → carry_out
-       carry[0]  carry[1]  carry[2]
-```
-
-- `fa0` adds `a[0]`, `b[0]`, `carry_in` → produces `carry[0]`
-- `fa1` adds `a[1]`, `b[1]`, `carry[0]`  → produces `carry[1]`
-- `fa2` adds `a[2]`, `b[2]`, `carry[1]`  → produces `carry[2]`
-- `fa3` adds `a[3]`, `b[3]`, `carry[2]`  → produces `carry_out`
-
-This is why it is called a **ripple-carry** adder: each stage waits for the carry from the stage to its right.
-
-### Why Five Bits?
-
-Adding two 4-bit numbers can produce a 5-bit result:
-
-```text
-  1111  (15)
-+ 0001  ( 1)
--------
- 1 0000 (16)
-```
-
-The lower four bits are `sum[3:0]` = `0000`; the fifth bit is `carry_out` = `1`. The full result is the 5-bit concatenation `{carry_out, sum}`. The testbench compares against a 5-bit expected value computed the same way.
-
-[Full from-scratch guide → `docs/adder-design.md`](docs/adder-design.md)
-
-![ripple-carry flow](docs/images/ripple-carry-flow.svg)
-
-*Focused carry-propagation diagram: `carry_in` enters at bit 0, ripples through FA0–FA3 via internal `carry[0..2]`, exits as `carry_out`.*
-
----
-
-## The 16-Bit Ripple-Carry Adder (Hierarchical)
-
-The 4-bit adder is a building block, not a dead end. The 16-bit adder (`dustin16_adder_16bit`) composes **four verified `dustin16_adder_4bit` blocks** (`add0`–`add3`) into a wider ripple-carry chain. Each block owns four bits of the sum; the carry ripples from one block to the next:
-
-```text
-carry_in → add0(bits 3:0) → add1(bits 7:4) → add2(bits 11:8) → add3(bits 15:12) → carry_out
-          carry[0]          carry[1]         carry[2]
-```
-
-- `add0` adds `a[3:0]`, `b[3:0]`, `carry_in` → produces `carry[0]`
-- `add1` adds `a[7:4]`, `b[7:4]`, `carry[0]` → produces `carry[1]`
-- `add2` adds `a[11:8]`, `b[11:8]`, `carry[1]` → produces `carry[2]`
-- `add3` adds `a[15:12]`, `b[15:12]`, `carry[2]` → produces `carry_out` (the 17th bit)
-
-The result is the 17-bit concatenation `{carry_out, sum}`. No new full-adder logic is written — the 16-bit module wires together existing, verified 4-bit blocks. That is the point of hierarchical design: each layer is verified once, then reused.
-
-![16-bit adder architecture](docs/images/adder-16bit-architecture.svg)
-
-*Hierarchical block diagram: four `dustin16_adder_4bit` blocks (`add0`–`add3`) chained by the internal carry bus `carry[3:0]`. This is a structural view, not a gate-level schematic.*
-
-### Verification
-
-The 16-bit testbench (`sim/tb_adder_16bit.sv`) uses a reusable `run_test` task that applies inputs, waits for combinational settle, compares `{carry_out, sum}` against a 17-bit expected value using case inequality (`!==`), and counts pass/fail.
-
-Directed tests cover: zero + zero, maximum + one (full carry propagation), carry stopping at a 4-bit boundary, carry entering a new 4-bit block, alternating `0xAAAA + 0x5555`, high-bit overflow `0x8000 + 0x8000`, all ones + all ones, and maximum operands with `carry_in`. Plus 1,000 deterministic pseudo-random cases with a fixed seed (`32'h12345678`) for reproducibility.
-
-```
----------------------------------------------
-Total tests: 1012
-Passed:      1012
-Failed:      0
----------------------------------------------
-```
-
-The VCD (`build/adder_16bit.vcd`) records the top-level signals plus the internal `dut.carry[3:0]` bus so you can watch the carry ripple across blocks in GTKWave.
-
-
----
-
-## The 16-Bit Arithmetic Logic Unit (ALU)
-
-The ALU (`dustin16_alu_16bit`) is DUSTIN-16's computational datapath. It operates on two 16-bit operands (`a`, `b`) selected by a 3-bit operation code (`alu_op`) and produces a 16-bit result plus four status flags.
-
-**Key design principle:** the existing `dustin16_adder_16bit` is instantiated **exactly once** and shared by both ADD and SUB. No separate subtractor or second adder is written. Logical operations (AND, OR, XOR, NOT) are computed independently and do not touch the adder.
-
-### Operation codes
-
-| `alu_op` | Operation | Description |
-|----------|-----------|-------------|
-| 3'b000   | ADD       | `a + b` |
-| 3'b001   | SUB       | `a - b` = `a + ~b + 1` |
-| 3'b010   | AND       | `a & b` |
-| 3'b011   | OR        | `a | b` |
-| 3'b100   | XOR       | `a ^ b` |
-| 3'b101   | NOT A     | `~a` |
-| 3'b110   | Reserved  | deterministic zero result |
-| 3'b111   | Reserved  | deterministic zero result |
-
-### Two's-complement subtraction
-
-SUB reuses the adder by inverting `B` and asserting carry-in:
-
-```
-A - B  =  A + (~B + 1)
-```
-
-The adder computes `a + ~b + 1` with `carry_in = 1`. The adder's `carry_out` is reused directly as the ALU's `carry_out`, interpreted with the conventional unsigned **no-borrow** semantics: `carry_out = 1` means `a >= b` (no borrow), `carry_out = 0` means `a < b` (borrow occurred).
-
-### Status flags
-
-All four flags are computed from the final result and the arithmetic path:
-
-| Flag | Meaning | ADD / SUB | Logical / Reserved |
-|------|---------|-----------|-------------------|
-| `zero` | Result equals 0 | from result | from result |
-| `negative` | MSB of result (`result[15]`) | from result | from result |
-| `carry_out` | Unsigned carry / no-borrow | adder `carry_out` | `0` |
-| `overflow` | Signed two's-complement overflow | see below | `0` |
-
-**Overflow** (signed two's-complement) is distinct from carry:
-
-- **ADD:** `~(a[15] ^ b[15]) & (result[15] ^ a[15])` — overflow when both operands have the same sign but the result differs.
-- **SUB:** `(a[15] ^ b[15]) & (result[15] ^ a[15])` — overflow when operands differ in sign but the result matches the wrong sign.
-
-Carry is an **unsigned** concept (borrow for SUB); overflow is a **signed** concept. They can differ: e.g. `0x7FFF + 0x0001 = 0x8000` sets overflow but not carry.
-
-![16-bit ALU architecture](docs/images/alu-16bit-architecture.svg)
-
-*Hierarchical block diagram: operands feed a shared 16-bit adder (with B-inversion for SUB) and independent logical units; a result mux selects by `alu_op`; status flags are generated from the result and adder outputs. This is a structural view, not a gate-level schematic.*
-
-### Verification
-
-The ALU testbench (`sim/tb_alu_16bit.sv`) uses a reusable `run_test` task that applies inputs, waits for combinational settle, computes expected values independently from the DUT, and compares all five outputs (`result`, `zero`, `negative`, `carry_out`, `overflow`) using case inequality (`!__`).
-
-Directed tests cover every operation with zero operands, maximum operands, alternating patterns, sign-bit results, zero results, and arithmetic edge cases (`0x7FFF + 1`, `0x8000 + 0x8000`, `3 - 5`, `0 - 1`, `0x8000 - 1`, `0x7FFF - 0xFFFF`), plus both reserved opcodes. Plus **1,000 deterministic pseudo-random cases per valid operation** (seed `32'h12345678`, 6,000 random cases total):
-
-```
----------------------------------------------
-Total passed: 6031
-Total failed: 0
----------------------------------------------
-Per-opcode results:
-  000 ADD : passed=1007 failed=0
-  001 SUB : passed=1007 failed=0
-  010 AND : passed=1004 failed=0
-  011 OR  : passed=1004 failed=0
-  100 XOR : passed=1004 failed=0
-  101 NOT : passed=1003 failed=0
-  110 RSV : passed=1 failed=0
-  111 RSV : passed=1 failed=0
-```
-The VCD (`build/alu_16bit.vcd`) records all ALU inputs, outputs, and status flags for interactive GTKWave inspection.
-
-
-
----
-
-## The 16-Bit Register File
-
-The register file (`dustin16_register_file`) is DUSTIN-16's general-purpose storage: **16 registers of 16 bits each** (`regs[15:0]`), addressed by a 4-bit index.
-
-### Interface
-
-| Signal | Direction | Width | Description |
-|--------|-----------|-------|-------------|
-| `clk` | Input | 1 | Rising-edge clock |
-| `rst` | Input | 1 | Synchronous active-high reset |
-| `write_enable` | Input | 1 | Write strobe; sampled at `posedge clk` |
-| `read_addr_a` | Input | 4 | Asynchronous read port A address |
-| `read_addr_b` | Input | 4 | Asynchronous read port B address |
-| `write_addr` | Input | 4 | Write address (sampled at `posedge clk`) |
-| `write_data` | Input | 16 | Write data (sampled at `posedge clk`) |
-| `read_data_a` | Output | 16 | Asynchronous read port A data |
-| `read_data_b` | Output | 16 | Asynchronous read port B data |
-
-### Behavior
-
-- **Reset:** synchronous, active-high. All 16 registers are cleared to `16'h0000` on `posedge clk` when `rst = 1`.
-- **Write:** sampled at `posedge clk`. When `write_enable = 1`, `write_data` is stored into `regs[write_addr]`. When `write_enable = 0`, no write occurs.
-- **Read:** purely combinational / asynchronous. `read_data_a = regs[read_addr_a]` and `read_data_b = regs[read_addr_b]` update whenever the address changes. No clock or write_enable gating.
-- **Register 0:** writable — there is no hardwired zero register.
-
-![16-bit register file architecture](docs/images/register-file-architecture.svg)
-
-*Architectural block diagram: 16 × 16-bit storage with sync write (`clk`, `rst`, `write_enable`, `write_addr`, `write_data`) and two independent asynchronous read ports (`read_addr_a`/`read_data_a`, `read_addr_b`/`read_data_b`). This is a structural view, not a gate-level schematic.*
-
-### Verification
-
-The testbench (`sim/tb_register_file_16bit.sv`) runs **4,056 directed + randomized tests** covering:
-
-- Reset clears all registers
-- Single write then read on port A and port B
-- Simultaneous writes to different addresses
-- Writes with `write_enable = 0` (no change)
-- Write then read the same register
-- Register 0 is writable (reads back the written value)
-- Repeated writes to the same address (last write wins)
-- Boundary addresses (reg 0 and reg 15)
-- Reset after populating (clears all registers back to zero)
-- 2,000 randomized operations (random we/addr/data pairs) with fixed seed `32'hDEADBEEF`
-
-```
-Passed: 4056, Failed: 0
-```
-
-The VCD (`build/register_file_16bit.vcd`) records all inputs, outputs, and the internal `regs` memory for interactive GTKWave inspection.
-
-
-
----
-
-## Control Path: Decoder, Immediate Generator, Branch Unit, Control Unit
-
-The control path (`rtl/control/`) decodes instructions and generates all control signals for the CPU datapath.
-
-### Instruction Decoder (`dustin16_instruction_decoder`)
-
-Decodes the 16-bit instruction word into:
-- **Primary opcode** (`[15:12]`) and all operand fields (rd, rs1, rs2, imm4, imm8, base, offset4, cond, offset8, subop)
-- **Format classification**: R, I, I′, M, B, S
-- **Instruction class**: ALU, memory, branch, control
-- **Individual decodes**: ADD, SUB, AND, OR, XOR, NOT, ADDI, MOVI, LOAD, STORE, NOP, HALT, RET, JMP_R, CALL
-- **Error detection**: illegal opcodes (0xA, 0xB), reserved branch conditions (1001–1111), reserved SPECIAL sub-ops (0101–1111)
-
-### Immediate Generator (`dustin16_immediate_generator`)
-
-4-way immediate extension selected by a 2-bit `sel`:
-- `00`: imm4 sign-extended to 16 bits (ADDI)
-- `01`: imm8 zero-extended to 16 bits (MOVI)
-- `10`: offset4 sign-extended to 16 bits (LOAD/STORE address)
-- `11`: offset8 sign-extended to 16 bits (branch PC-relative)
-
-### Branch Unit (`dustin16_branch_unit`)
-
-Evaluates 9 branch conditions (BEQ, BNE, BMI, BPL, BCS, BCC, BVS, BVC, JMP) from the Z, N, C, V flags. Reserved conditions (1001–1111) are never taken and flagged as invalid.
-
-### Control Unit (`dustin16_control_unit`)
-
-Generates all datapath control signals from decoded instruction fields:
-- Register write enable, address, and data mux (ALU result / immediate / memory / PC+1)
-- ALU operation and operand-B select (register vs. immediate)
-- Flag update enable
-- Memory read/write enables
-- PC next select (sequential / branch / jump / return)
-- Link write enable (CALL writes PC+1 to R15)
-- Halt and illegal-instruction outputs
-
-All control signals have deterministic defaults (inactive) when no valid instruction is recognized.
-
-![ISA datapath relationship](docs/images/isa-datapath.svg)
-
-*How the ISA maps onto the existing hardware: instruction register → control unit → register file / ALU / PC / (future) data memory. Status flags flow from the ALU back to the control unit for branch decisions.*
-
-### Verification
-
-All four control-path modules are verified with self-checking testbenches:
-
-| Module | Tests | Passed | Failed |
-|--------|-------|--------|--------|
-| `dustin16_instruction_decoder` | 528 | 528 | 0 |
-| `dustin16_immediate_generator` | 526 | 526 | 0 |
-| `dustin16_branch_unit` | 528 | 528 | 0 |
-| `dustin16_control_unit` | 20 | 20 | 0 |
-
-```
----------------------------------------------
-Total control-path tests: 1602
-Total failed: 0
----------------------------------------------
-```
-
-The decoder testbench checks all 16 opcodes, field extraction, format/classification consistency, reserved opcode/branch/subop detection, plus 500 deterministic pseudo-random consistency tests. The immediate generator tests all four sign/zero-extension modes with boundary values (−8..+7, 0..255, −128..+127) plus 500 random cases. The branch unit tests all 9 valid conditions plus all 7 reserved conditions across all flag combinations, plus 500 random cases. The control unit tests all 16 instruction types (NOP, HALT, ADD, SUB, AND, OR, XOR, NOT, ADDI, MOVI, LOAD, STORE, CALL, RET, JMP_R, branch taken/not-taken) plus illegal opcode, register 0 and register 15 destinations.
-
-The VCD files (`build/instruction_decoder.vcd`, `build/immediate_generator.vcd`, `build/branch_unit.vcd`, `build/control_unit.vcd`) record all inputs, outputs, and internal signals for interactive GTKWave inspection.
-
----
-
-## Program Counter & Instruction Fetch
-
-The PC & fetch unit (`rtl/control/`) implements the program counter and instruction fetch stage of the DUSTIN-16 CPU.
-
-### Program Counter (`dustin16_program_counter`)
-
-16-bit PC register with:
-- **Clock** input (`clk`)
-- **Synchronous active-high reset** (`rst`) — resets PC to `16'h0000`
-- **Write enable** (`write_enable`) — when 0, PC holds its current value
-- **Next-PC input** (`next_pc` [15:0])
-- **PC output** (`pc` [15:0])
-
-### PC Incrementer (`dustin16_pc_incrementer`)
-
-Combinational 16-bit incrementer:
-- **Input:** `pc` [15:0]
-- **Output:** `pc_plus1` [15:0] = `pc + 1`
-- Correct 16-bit wraparound (`0xFFFF` → `0x0000`)
-- No sequential state
-
-### Next-PC Selection (`dustin16_next_pc`)
-
-Combinational next-PC mux driven by `pc_next_sel` from the control unit:
-
-| `pc_next_sel` | Operation | Source |
+| Layer | What runs | Scale |
 |---|---|---|
-| `00` | Sequential | `pc + 1` |
-| `01` | Branch | `pc + sext(offset8)` |
-| `10` | Register jump | `reg_jump_target` |
-| `11` | Return | `ret_target` (R15) |
+| Adder | 4-bit exhaustive, 16-bit directed + seeded random | 512 + 1,012 checks |
+| ALU | all six operations, reserved opcodes, random operands | 6,031 checks |
+| Register file | reset, writes, R0, boundaries, random | 4,056 checks |
+| Control path | decoder, immediates, branch unit, control unit | 1,602 checks |
+| PC and fetch | PC, incrementer, next-PC, fetch unit | 1,746 checks |
+| Memory | image load, latency, writes, reset, read-enable | 13 checks |
+| Directed programs | seven hex images + eleven assembled programs | 18 images |
+| Random programs | seeded, forward-branching programs | 50 programs |
+| Assembler | Rust unit + CLI integration | 16 + 7 tests |
+| Reference model | ISA semantics in Python | 23 tests |
+| ISA validation | encodings, fields, ranges, mappings | 96 checks |
+| Static gates | Icarus elaboration, Yosys, `py_compile`, Clippy; Yosys synthesis check | `make lint`, `make synth` |
 
-Unknown/reserved encodings default to sequential (PC + 1). Branch target = `PC + sext(offset8)`, where PC is the address of the branch instruction itself (not PC+1).
+The latest full regression, `make test-all`, passed every gate, including all
+18 directed images and 50/50 random programs.
 
-### Fetch Unit (`dustin16_fetch_unit)
-
-Integrates the PC, incrementer, and next-PC mux into a fetch stage:
-
-- **Outputs current PC** as the instruction-memory address (`pc`)
-- **Accepts instruction** from instruction memory (`instruction_in` [15:0])
-- **Exposes the instruction at the current PC** (`instruction` [15:0], combinational)
-- **Fetch valid** (`fetch_valid`) — `fetch_enable && !rst`
-- **Fetch enable** (`fetch_enable`) — gates PC advancement; low holds the PC
-- Reset clears PC to 0 and `fetch_valid` to 0, and forces PC updates off
-
-The instruction-memory interface is separate from the CPU: `dustin16_instruction_memory` connects to `pc` (address) and `instruction_in` (data).
-
-> **Integration correction.** An earlier fetch unit registered the instruction word, which put the PC one word ahead of the decoded instruction and made taken branches execute the fall-through word. The fetch unit now keeps only the PC as state and exposes the instruction at that PC combinationally, so branch offsets and the `CALL` link address are exact without a delay slot. See `docs/cpu-architecture.md` §4. The ports are unchanged; `sim/tb_fetch_unit.sv` was updated to the new contract.
-
-![Instruction flow](docs/images/cpu-instruction-flow.svg)
-
-*Fetch → decode → execute → memory → writeback → next PC, with illegal/HALT termination.*
-
-### Verification
-
-| Module | Tests | Passed | Failed |
-|--------|-------|--------|--------|
-| `dustin16_pc_incrementer` | 507 | 507 | 0 |
-| `dustin16_program_counter` | 209 | 209 | 0 |
-| `dustin16_next_pc` | 515 | 515 | 0 |
-| `dustin16_fetch_unit` | 515 | 515 | 0 |
-
-```
----------------------------------------------
-Total PC/fetch tests: 1746
-Total failed: 0
----------------------------------------------
-```
-
-Directed tests cover: reset to zero, sequential advancement, positive/negative branch offsets, zero offset, branch at address zero, wraparound from 0xFFFF, register jump, RET via R15, CALL target, HALT/hold, reset priority. Plus 1,300+ deterministic pseudo-random tests across all modules.
-
-The VCD files (`build/program_counter.vcd`, `build/pc_incrementer.vcd`, `build/next_pc.vcd`, `build/fetch_unit.vcd`) record all inputs and outputs for interactive GTKWave inspection.
+**Not verified:** formal RTL/model equivalence, clock-frequency timing, and
+FPGA place-and-route. `make synth` is a generic Yosys synthesis and
+`check -assert`, not a timing sign-off. See
+[`docs/verification.md`](docs/verification.md).
 
 ---
 
-DUSTIN-16 now has a formal instruction set specification in `docs/ISA.md`. The ISA is designed to be implementable using only the existing verified hardware — the 16-bit ALU and the 16×16-bit register file — with no RTL changes required.
+## Current architecture vs future pipeline
 
-![ISA instruction execution flow](docs/images/isa-execution-flow.svg)
+<p align="center">
+  <img src="docs/diagrams/10-pipeline-roadmap.svg" alt="Left: the implemented single-cycle CPU, where one instruction occupies the whole datapath for one clock. Right: a planned five-stage IF, ID, EX, MEM, WB pipeline with five instructions overlapping, clearly marked planned, plus data, control and structural hazard notes." width="100%">
+</p>
 
-*End-to-end execution flow: fetch 16-bit word from instruction memory, decode the opcode and operand fields, read the register file, execute in the ALU or memory, write back, and advance the PC.*
+The implemented CPU is single-cycle: one instruction occupies the datapath for
+a full clock, and there are no pipeline registers or hazards to resolve.
 
-### Design highlights
-
-- **16-bit fixed-width instructions** — every instruction is one 16-bit word; the top nibble (`[15:12]`) is the primary opcode.
-- **16 general-purpose 16-bit registers** (R0–R15), 4-bit register identifiers. R0 is writable (no hardwired zero).
-- **Two asynchronous read ports, one synchronous write port** — matches the register file exactly.
-- **ALU ops reused directly** — ADD/SUB/AND/OR/XOR/NOT map 1:1 to existing `alu_16bit.sv` opcodes; the ALU is not modified.
-- **Separate status flags** (Z, N, C, V) held outside the register file; conditional branches test single flags.
-- **Word-addressable memory** — 16-bit words, 16-bit address space (65,536 words), base + 4-bit signed offset addressing for LOAD/STORE.
-- **16-bit PC** — reset at 0x0000, advances one word per instruction; PC-relative branches, CALL/RET via link register R15.
-
-![ISA register map](docs/images/isa-register-map.svg)
-
-*Register map: 16 general-purpose registers (R0–R15). R14 = stack pointer, R15 = link register by software convention. PC and status flags live outside the register file.*
-
-### Instruction formats
-
-| Format | Bits [15:12] | Instructions | Layout |
-|--------|-------------|--------------|--------|
-| R | 0x2–0x7 | ADD, SUB, AND, OR, XOR, NOT | opcode(4) + rd(4) + rs1(4) + rs2(4) |
-| I | 0x8 | ADDI | opcode(4) + rd(4) + rs1(4) + imm4(4, signed) |
-| I' | 0x9 | MOVI | opcode(4) + rd(4) + imm8(8, unsigned) |
-| M | 0xC, 0xD | LOAD, STORE | opcode(4) + reg(4) + base(4) + offset4(4, signed) |
-| B | 0xE | BEQ, BNE, BMI, BPL, BCS, BCC, BVS, BVC, JMP | opcode(4) + cond(4) + offset8(8, signed) |
-| S | 0xF | NOP, HALT, RET, JMP_R, CALL | opcode(4) + subop(4) + rs(4) + unused(4) |
-| — | 0xA, 0xB | reserved | undefined (trap) |
-
-![ISA instruction formats](docs/images/isa-instruction-formats.svg)
-
-*Instruction format bit layouts: primary opcode at [15:12], operand fields interpreted per format. Blue = opcode, green = destination register, amber = source register, red = immediate/offset, orange = branch condition, gray = unused.*
-
-![ISA opcode map](docs/images/isa-opcode-map.svg)
-
-*Opcode map: all 16 primary opcodes at a glance. Assigned opcodes are colored by category (blue = ALU arithmetic, green = data movement, amber = memory, orange = control flow); gray = reserved.*
-
-### Status flags
-
-![ISA status flags and branch conditions](docs/images/isa-flags-conditions.svg)
-
-*Status flags (Z, N, C, V) produced by the ALU and consumed by the branch condition mux. Each branch condition tests a single flag; signed comparisons require combining flags in software.*
-
-| Flag | Meaning | Updated by |
-|------|---------|------------|
-| Z | Result == 0 | ADD, SUB, AND, OR, XOR, NOT, ADDI |
-| N | Result bit 15 | ADD, SUB, AND, OR, XOR, NOT, ADDI |
-| C | Unsigned carry / no-borrow | ADD, SUB, ADDI |
-| V | Signed overflow | ADD, SUB, ADDI |
-
-Logical operations force C=0 and V=0 (as the existing ALU does).
-
-### Memory addressing
-
-![ISA memory addressing](docs/images/isa-memory-addressing.svg)
-
-*Memory addressing: base register plus 4-bit signed offset forms the effective address. LOAD reads from memory into a register; STORE writes a register to memory. All accesses are word-aligned.*
-
-### Example encodings
-
-| Assembly | Machine code | Notes |
-|----------|-------------|-------|
-| `NOP` | `0x0000` | No operation |
-| `ADD r1, r2, r3` | `0x2123` | rd=1, rs1=2, rs2=3 |
-| `ADDI r1, r2, -3` | `0x812D` | imm4=0xD sign-extended = −3 |
-| `MOVI r1, 100` | `0x9164` | imm8=100 (0x64) zero-extended |
-| `LOAD r1, r2, 3` | `0xC123` | rd=1, base=2, offset=+3 words |
-| `BEQ +10` | `0xE00A` | Branch if Z==1, PC-relative +10 words |
-| `CALL r5` | `0xF450` | R15 ← PC+1, PC ← r5 |
-| `RET` | `0xF200` | PC ← R15 |
-
-![ISA datapath relationship](docs/images/isa-datapath.svg)
-
-*How the ISA maps onto the existing hardware: instruction register → control unit → register file / ALU / PC / (future) data memory. Status flags flow from the ALU back to the control unit for branch decisions.*
-
-Full opcode table, binary layouts, flag semantics, PC semantics, and validation results are in [`docs/ISA.md`](docs/ISA.md). A machine-readable validation script (`scripts/validate_isa.py`) confirms the spec has no duplicate opcodes, no overlapping fields, and all example encodings round-trip correctly.
-
-
-
+The five-stage pipeline on the right is a **development plan**, not shipped
+hardware. Pipelining would overlap IF, ID, EX, MEM and WB across instructions,
+which introduces data hazards (forwarding or stalls), control hazards (branch
+redirection) and structural hazards (shared resources). No pipelined RTL exists
+here, and no performance improvement is claimed without a measurement.
 
 ---
 
-## Waveform Visualization
+## Repository structure
 
-![4-bit adder waveform](docs/images/adder-4bit-waveform.svg)
-
-**This is a static SVG rendered from REAL simulation data in `build/adder_4bit.vcd`** (not an interactive viewer). The Python script `scripts/vcd_waveform.py` parses the VCD, locates four hand-picked test vectors by their actual input values, samples every signal at the settling edge, and draws a self-contained dark-themed timing diagram. The VCD remains the source for interactive GTKWave inspection.
-
-### Highlighted Vectors (real values from the VCD)
-
-| # | `a` | `b` | `carry_in` | `sum` | `carry_out` | Notes |
-|---|-----|-----|------------|-------|-------------|-------|
-| 1 | 0   | 0   | 0          | 0000  | 0           | Baseline: all zeros |
-| 2 | 7   | 1   | 0          | 1000  | 0           | `carry[2:0]` = `111` (ripple through stages 0–2, stops at stage 3) |
-| 3 | 15  | 1   | 0          | 0000  | 1           | `1111 + 0001 = 1 0000`; `carry[2:0]` = `111`, `carry_out` = 1 |
-| 4 | 10  | 5   | 1          | 0000  | 1           | `1010 + 0101 + 1 = 1 0000`; `carry[2:0]` = `111`, `carry_out` = 1 |
-
-Vectors 3 and 4 both produce `carry_out = 1`, demonstrating the 5-bit result `{1, 0000}` = 16.
-
-### Signal Color Legend
-
-| Color | Signals | Role |
-|-------|---------|------|
-| Blue (`#58a6ff`) | `a[3:0]`, `b[3:0]` | Operands |
-| Green (`#3fb950`) | `sum[3:0]` | Sum result |
-| Amber (`#d29922`) | `carry_in`, `carry[2:0]` | Carry chain |
-| Red (`#f85149`) | `carry_out` | Final carry (5th bit) |
-
----
-
-## Synthesized Schematic
-
-![synthesized schematic](docs/images/adder-4bit-schematic.svg)
-
-**This is the Yosys gate-level schematic**, generated by synthesis (`make diagram-adder4`). It shows the actual logic gates (XOR, AND, OR) the tool inferred from the RTL. This is a different level of detail from the architectural block diagram above — the block diagram shows structural stages; the schematic shows the gate-level implementation.
-
----
-
-## Verification Results
-
-### 1-bit full adder
-
-All 8 input combinations exercised manually (`sim/tb_full_adder.sv`).
-
-### 4-bit ripple-carry adder (exhaustive)
-
-The testbench (`sim/tb_adder_4bit.sv`) exhaustively tests all 512 combinations:
-
-- `carry_in` ∈ {0, 1} (2 values)
-- `a` ∈ 0..15 (16 values)
-- `b` ∈ 0..15 (16 values)
-- Total = 2 × 16 × 16 = **512 cases**
-
-Comparison uses 5-bit `{carry_out, sum}` vs. expected with `!==` (case inequality) so any `X`/`Z` is caught as a failure. On mismatch, `$fatal(1)` terminates with nonzero exit.
-
-```
----------------------------------------------
-Total tests: 512
-Passed:      512
-Failed:      0
----------------------------------------------
-```
-
-### 16-bit ripple-carry adder (directed + random)
-
-The testbench (`sim/tb_adder_16bit.sv`) runs 12 directed tests plus 1,000 deterministic pseudo-random cases (seed `32'h12345678`):
-
-```
----------------------------------------------
-Total tests: 1012
-Passed:      1012
-Failed:      0
----------------------------------------------
-```
-
-Directed targets include zero + zero, maximum + one (full 16-bit carry propagation), carry stopping at a 4-bit boundary, carry entering a new block, `0xAAAA + 0x5555`, `0x8000 + 0x8000`, all ones + all ones, and maximum operands with `carry_in`. Random cases exercise the full 16-bit operand space with carry_in toggled.
-
-### 16-bit ALU (directed + random)
-
-The testbench (`sim/tb_alu_16bit.sv`) runs directed tests for all 8 opcodes plus 1,000 deterministic pseudo-random cases per valid operation (seed `32'h12345678`, 6,000 random cases total):
-
-```
----------------------------------------------
-Total passed: 6031
-Total failed: 0
----------------------------------------------
-Per-opcode results:
-  000 ADD : passed=1007 failed=0
-  001 SUB : passed=1007 failed=0
-  010 AND : passed=1004 failed=0
-  011 OR  : passed=1004 failed=0
-  100 XOR : passed=1004 failed=0
-  101 NOT : passed=1003 failed=0
-  110 RSV : passed=1 failed=0
-   111 RSV : passed=1 failed=0
-```
-
-Directed targets cover ADD (`0x7FFF + 1` overflow, `0x8000 + 0x8000` overflow+carry), SUB (`5 - 3`, `3 - 5` borrow, `0 - 1`, `0x8000 - 1` overflow, `0x7FFF - 0xFFFF` overflow), AND/OR/XOR/NOT with zero/max/alternating/high-bit operands, and both reserved opcodes producing a deterministic zero result.
-
-### 16-bit register file (directed + random)
-
-The testbench (`sim/tb_register_file_16bit.sv`) runs 4,056 directed + randomized tests:
-
-```
-Passed: 4056, Failed: 0
-```
-
-Directed targets cover reset clearing all registers, single/double writes, simultaneous writes, write_enable=0 (no change), register 0 writable, repeated writes to same address, boundary addresses (reg 0 / reg 15), reset-after-populate, plus 2,000 randomized we/addr/data operations with fixed seed `32'hDEADBEEF`.
-
-### Program counter & instruction fetch
-
-The PC testbench (`sim/tb_program_counter.sv`) runs 209 directed tests. The PC incrementer testbench (`sim/tb_pc_incrementer.sv`) runs 507 directed tests (every 4-bit nibble boundary plus random). The next-PC testbench (`sim/tb_next_pc.sv`) runs 515 directed tests. The fetch unit testbench (`sim/tb_fetch_unit.sv`) runs 515 directed + randomized checks against the single-cycle contract.
-
-```
----------------------------------------------
-Total PC/fetch tests: 1746
-Total passed:       1746
-Total failed:         0
----------------------------------------------
-```
-
-Directed targets cover reset to zero, sequential advancement, positive/negative branch offsets, zero offset, branch at address zero, wraparound from `0xFFFF`, register jump, RET via R15, CALL target, HALT/hold, reset priority over enable, plus random variation across all modules.
-
-### Memory subsystem
-
-`sim/tb_memory.sv` runs 13 checks: image loading, combinational read latency, zero-filled untouched words, `read_enable` qualification, synchronous writes, non-aliasing words, address `0xFFFF`, contents surviving reset, and disabled writes. See `docs/memory-architecture.md`.
-
-### Complete CPU and programs
-
-`make test-cpu` runs a directed CPU test. The program-level gate is stronger: `make test-programs` executes 13 directed images (seven raw hex images plus six assembled `programs/*.asm`) and compares **every executed instruction's post-state** (PC, flags, all registers) and the final data-memory writes against the independent Python model. `make test-random` adds 50 seeded random programs. The runner reports the first divergent instruction address, raw word and disassembly, or the exact differing register/flag/memory field.
-
-### Assembler
-
-`make test-assembler` runs 16 Rust unit tests (every ISA encoding example, labels, symbol resolution, ranges, aliases) and 7 CLI integration tests (hex/mem/bin formats, origin, output file, line-numbered errors).
-
----
-## Project Structure
-
-```
+```text
 .
-├── README.md
-├── Makefile                     # simulation, verification, assembler, synth, lint targets
 ├── rtl/
 │   ├── alu/                     # full adder, 4/16-bit adders, 16-bit ALU
-│   ├── registers/               # 16 x 16-bit dual-read register file
-│   ├── control/                 # decoder, immediates, branches, control, PC, fetch
-│   ├── memory/                  # instruction and data memory (65,536 x 16)
+│   ├── registers/               # 16 × 16-bit dual-read register file
+│   ├── control/                 # decoder, immediates, branches, PC, fetch
+│   ├── memory/                  # instruction and data memory
 │   └── core/
-│       ├── dustin16_cpu.sv      # single-cycle CPU top level
-│       └── status_register.sv   # Z N C V flags
-├── sim/
-│   ├── tb_*.sv                  # per-module self-checking testbenches
-│   ├── tb_cpu.sv                # directed CPU integration test
-│   ├── tb_program.sv            # program runner harness (+TRACE/+PROGRAM)
-│   ├── tb_memory.sv             # memory subsystem test
-│   └── programs/*.hex           # raw directed program images
-├── programs/*.asm               # directed assembly programs (assembled by make)
+│       ├── dustin16_cpu.sv      # single-cycle top level
+│       └── status_register.sv   # Z N C V
+├── sim/                         # self-checking testbenches and raw images
+├── programs/                    # assembled directed programs, incl. examples
 ├── tools/
-│   ├── dustin16-as/             # Rust assembler (library + CLI + tests)
-│   ├── refmodel/                # independent Python ISA model + unit tests
-│   └── runner/                  # RTL-vs-model runner and random suite
+│   ├── dustin16-as/             # Rust assembler + tests
+│   ├── refmodel/                # independent Python ISA model
+│   ├── runner/                  # RTL-vs-model runner and random suite
+│   └── diagrams/                # deterministic SVG generator for this README
 ├── docs/
 │   ├── ISA.md                   # authoritative ISA v0.1
 │   ├── cpu-architecture.md
 │   ├── memory-architecture.md
-│   ├── interfaces.md
 │   ├── assembler.md
 │   ├── verification.md
-│   └── images/                  # editable .dot sources + rendered .svg
+│   ├── implementation-notes.md  # module-level deep dives
+│   ├── diagrams/                # 10 teaching diagrams (SVG)
+│   └── social/                  # LinkedIn-ready posters (PNG + SVG)
 ├── scripts/                     # ISA validator, waveform renderer
-└── build/                       # generated outputs (gitignored)
+├── Makefile
+└── build/                       # generated output (gitignored)
 ```
 
 ---
 
-## Build / Simulation / GTKWave Instructions
+## Build and run it
 
-All commands below run from the project root (`/home/dustin/Projects/dustin-16`). The `make` recipes use `/bin/sh`; the snippets are plain shell commands.
+Requirements: Icarus Verilog, Yosys, a Rust toolchain, Python 3, and
+`rsvg-convert` only if you regenerate the social PNGs.
 
-### Install Tools (Arch Linux)
-
-```fish
-sudo pacman -S iverilog yosys graphviz gtkwave python
+```sh
+make test-all        # full regression: modules, CPU, assembler, programs, random
+make test-programs   # assemble programs/*.asm and compare RTL with the model
+make test-random     # 50 seeded random programs
+make lint            # elaboration, Yosys front end, Python, Clippy
+make synth           # Yosys synthesis check of the CPU core
 ```
 
-### Makefile Targets
+Assemble and run one program:
 
-```fish
-# Run full verification (compile + simulate + pass/fail summary)
-make test-adder4
-
-# Just compile and simulate (writes VCD, prints summary)
-make sim-adder4
-
-# Run simulation and open GTKWave (backgrounded)
-make wave-adder4
-
-# Regenerate the static waveform SVG from the VCD
-make wave-svg
-
-# Regenerate ALL README images (architectural, ripple-carry, schematic, waveform)
-make images
-
-# Regenerate Yosys schematic + architectural block diagram (PDF + SVG)
-make diagram-adder4
-
-# Clean generated files
-make clean
-
-# ---- 16-bit adder ----
-make test-adder16   # compile + run 1012-case 16-bit testbench
-make sim-adder16    # just compile and simulate the 16-bit adder
-make wave-adder16   # run 16-bit sim and open GTKWave
-
-# ---- 16-bit ALU ----
-make test-alu16     # compile + run 6031-case ALU testbench
-make sim-alu16      # just compile and simulate the 16-bit ALU
-make wave-alu16     # run ALU sim and open GTKWave
-
-# ---- 16-bit register file ----
-make test-regfile   # compile + run 4056-case register file testbench
-make sim-regfile    # just compile and simulate the register file
-make wave-regfile   # run register file sim and open GTKWave
-make diagram-regfile # regenerate register file architecture SVG
-make diagram-isa     # regenerate all ISA diagrams (opcode map, register map, formats, flags, memory, flow, datapath)
-
-# ---- Control path ----
-make test-control-all   # run all 4 control-path testbenches (1602 tests)
-make test-decoder       # instruction decoder (528 tests)
-make test-immediate     # immediate generator (526 tests)
-make test-branch        # branch unit (528 tests)
-make test-control       # control unit (20 tests)
-make sim-decoder        # just compile and simulate the decoder
-make sim-immediate      # just compile and simulate the immediate generator
-make sim-branch         # just compile and simulate the branch unit
-make sim-control        # just compile and simulate the control unit
-
-# ---- Processor (memory, CPU, assembler, programs) ----
-make test-all          # full regression: every module + CPU + assembler + programs + random
-make test-memory       # instruction/data memory subsystem (13 checks)
-make test-cpu          # directed CPU integration test
-make test-assembler    # cargo unit + CLI integration tests
-make test-reference    # independent Python reference model unit tests
-make test-programs     # assemble programs/*.asm; run 13 directed images vs the model
-make test-random       # 50 seeded random programs vs the model
-make assemble-programs # assemble programs/*.asm into build/programs/*.hex
-make sim-program       # build the program-runner simulation binary
-make synth             # Yosys synthesis + check -assert of the CPU core
-make lint              # SV elaboration, Yosys front end, py_compile, cargo clippy
-
-# Run one assembled program and compare it with the reference model
-python3 tools/runner/run_program.py build/programs/01_arithmetic.hex
-
-# ---- ISA validation ----
-make validate-isa   # validate ISA spec consistency (no duplicate opcodes, etc.)
+```sh
+make assembler
+make sim-program
+./tools/dustin16-as/target/debug/dustin16-as programs/07_example_arithmetic.asm -f mem -o build/arith.hex
+python3 tools/runner/run_program.py build/arith.hex
 ```
 
-### Raw Tool Commands (what `make` runs internally)
+Regenerate the documentation images:
 
-```fish
-# Compile RTL + testbench
-iverilog -g2012 -o build/adder_4bit.out rtl/alu/full_adder.sv rtl/alu/adder_4bit.sv sim/tb_adder_4bit.sv
-
-# Run simulation (writes build/adder_4bit.vcd, prints summary)
-vvp build/adder_4bit.out
-
-# Open GTKWave interactively
-gtkwave build/adder_4bit.vcd
-
-# Generate Yosys gate-level schematic
-yosys -p "read_verilog -sv rtl/alu/full_adder.sv rtl/alu/adder_4bit.sv; hierarchy -top dustin16_adder_4bit; proc; opt; show -prefix build/adder_4bit_synth -format svg -colors 2 -width dustin16_adder_4bit"
-
-# Render architectural diagrams from Graphviz sources
-dot -Tsvg docs/adder_4bit_block.dot -o build/adder_4bit_block.svg
-dot -Tpdf docs/adder_4bit_block.dot -o build/adder_4bit_block.pdf
-dot -Tsvg docs/images/adder-4bit-architecture.dot -o docs/images/adder-4bit-architecture.svg
-dot -Tsvg docs/images/ripple-carry-flow.dot -o docs/images/ripple-carry-flow.svg
-
-# Render static waveform SVG from VCD
-python3 scripts/vcd_waveform.py
-
-# Compile the 16-bit adder with its 4-bit and full-adder dependencies
-iverilog -g2012 -o build/adder_16bit.out rtl/alu/full_adder.sv rtl/alu/adder_4bit.sv rtl/alu/adder_16bit.sv sim/tb_adder_16bit.sv
-
-# Run the 16-bit simulation (writes build/adder_16bit.vcd, prints summary)
-vvp build/adder_16bit.out
-
-# Open GTKWave on the 16-bit waveform
-gtkwave build/adder_16bit.vcd
-
-# Compile the 16-bit ALU with its full adder hierarchy
-iverilog -g2012 -o build/alu_16bit.out rtl/alu/full_adder.sv rtl/alu/adder_4bit.sv rtl/alu/adder_16bit.sv rtl/alu/alu_16bit.sv sim/tb_alu_16bit.sv
-
-# Run the 16-bit ALU simulation (writes build/alu_16bit.vcd, prints summary)
-vvp build/alu_16bit.out
-
-# Open GTKWave on the ALU waveform
-gtkwave build/alu_16bit.vcd
-
-# Compile the 16-bit register file
-iverilog -g2012 -o build/register_file_16bit.out rtl/registers/register_file_16bit.sv sim/tb_register_file_16bit.sv
-
-# Run the register file simulation (writes build/register_file_16bit.vcd, prints summary)
-vvp build/register_file_16bit.out
-
-# Open GTKWave on the register file waveform
-gtkwave build/register_file_16bit.vcd
-
-# Regenerate register file architecture diagram
-dot -Tsvg docs/images/register-file-architecture.dot -o docs/images/register-file-architecture.svg
-
-# Regenerate all ISA diagrams
-dot -Tsvg docs/images/isa-execution-flow.dot -o docs/images/isa-execution-flow.svg
-dot -Tsvg docs/images/isa-instruction-formats.dot -o docs/images/isa-instruction-formats.svg
-dot -Tsvg docs/images/isa-opcode-map.dot -o docs/images/isa-opcode-map.svg
-dot -Tsvg docs/images/isa-register-map.dot -o docs/images/isa-register-map.svg
-dot -Tsvg docs/images/isa-memory-addressing.dot -o docs/images/isa-memory-addressing.svg
-dot -Tsvg docs/images/isa-flags-conditions.dot -o docs/images/isa-flags-conditions.svg
-dot -Tsvg docs/images/isa-datapath.dot -o docs/images/isa-datapath.svg
-
-# ---- Control path ----
-iverilog -g2012 -o build/instruction_decoder.out rtl/control/instruction_decoder.sv rtl/control/immediate_generator.sv rtl/control/branch_unit.sv rtl/control/control_unit.sv sim/tb_instruction_decoder.sv
-vvp build/instruction_decoder.out
-
-iverilog -g2012 -o build/immediate_generator.out rtl/control/instruction_decoder.sv rtl/control/immediate_generator.sv rtl/control/branch_unit.sv rtl/control/control_unit.sv sim/tb_immediate_generator.sv
-vvp build/immediate_generator.out
-
-iverilog -g2012 -o build/branch_unit.out rtl/control/instruction_decoder.sv rtl/control/immediate_generator.sv rtl/control/branch_unit.sv rtl/control/control_unit.sv sim/tb_branch_unit.sv
-vvp build/branch_unit.out
-
-iverilog -g2012 -o build/control_unit.out rtl/control/instruction_decoder.sv rtl/control/immediate_generator.sv rtl/control/branch_unit.sv rtl/control/control_unit.sv sim/tb_control_unit.sv
-vvp build/control_unit.out
+```sh
+make diagrams        # 10 SVG diagrams
+make social          # diagrams plus 4 PNG posters (needs rsvg-convert)
 ```
+
+The generator is `tools/diagrams/generate.py`; it is deterministic and uses no
+screenshots or image-generation services. Raw module-level simulations,
+waveforms and GTKWave commands are in
+[`docs/implementation-notes.md`](docs/implementation-notes.md).
 
 ---
 
-## Limitations & Next Milestones
+## Documentation
 
-### Current limitations
+| Document | Contents |
+|---|---|
+| [`docs/ISA.md`](docs/ISA.md) | Authoritative ISA v0.1 specification |
+| [`docs/cpu-architecture.md`](docs/cpu-architecture.md) | Execution model, datapath, control flow |
+| [`docs/memory-architecture.md`](docs/memory-architecture.md) | Address space, latencies, image format |
+| [`docs/interfaces.md`](docs/interfaces.md) | Module interface contracts |
+| [`docs/assembler.md`](docs/assembler.md) | Assembly syntax, labels, outputs, errors |
+| [`docs/verification.md`](docs/verification.md) | Reference model, runner, suites, limitations |
+| [`docs/implementation-notes.md`](docs/implementation-notes.md) | Adder hierarchy, ALU, register file, control path, waveforms, raw commands |
 
-- **Single-cycle only.** Every instruction completes in one clock; there is no
-  pipelining or timing closure work. `make synth` is a generic Yosys
-  synthesis check, not a timing sign-off.
-- **No exceptions or interrupts.** Reserved encodings and HALT are terminal
-  conditions exposed as status outputs; there is no trap vector or saved state.
-- **No byte addressing.** Memory is word-addressed; all accesses are naturally
-  word-aligned.
-- **No shifts and no full-width immediate.** MOVI loads 0–255; larger constants
-  require multiple instructions, and ADDI/Load-Store offsets are 4-bit signed.
-- **CALL takes a register target.** There is no PC-relative `CALL label` form;
-  software loads the address first.
-- **Memory initialization is simulation/FPGA-flow only.** The generic
-  synthesized core has no ROM init; a board flow supplies the image.
+### Teaching diagrams
 
-### Next milestones
+| | |
+|---|---|
+| [01 — Meet DUSTIN-16](docs/diagrams/01-architecture-overview.svg) | The complete processor on one page |
+| [02 — Inside the ALU](docs/diagrams/02-alu.svg) | Operands, operations, result and flags |
+| [03 — The register file](docs/diagrams/03-register-file.svg) | Two reads, one write, R0/R14/R15 |
+| [04 — How an instruction works](docs/diagrams/04-instruction-execution.svg) | Six logical stages in one clock |
+| [05 — The instruction set](docs/diagrams/05-instruction-set.svg) | All 24 mnemonics by category |
+| [06 — How memory works](docs/diagrams/06-memory-architecture.svg) | Word addressing and LOAD/STORE |
+| [07 — Branching, CALL and RET](docs/diagrams/07-control-flow.svg) | Three verified PC traces |
+| [08 — Assembly to machine code](docs/diagrams/08-assembler-workflow.svg) | Two-pass assembly of a real program |
+| [09 — How we know it works](docs/diagrams/09-verification-architecture.svg) | RTL vs independent model |
+| [10 — Pipeline roadmap](docs/diagrams/10-pipeline-roadmap.svg) | Implemented vs planned |
+
+### Shareable visuals
+
+- [Architecture overview](docs/social/architecture-overview.png) — 1200 × 627
+- [How an instruction executes](docs/social/instruction-execution.png) — 1080 × 1350
+- [From assembly to hardware](docs/social/assembly-to-hardware.png) — 1080 × 1350
+- [Building a CPU from scratch](docs/social/building-a-cpu.png) — 1200 × 627
+
+---
+
+## Roadmap
 
 1. **Exceptions and interrupts** — trap vector, saved PC/status, timer.
 2. **Extended arithmetic** — shifts and a wider immediate path.
-3. **Pipelining** — 3- or 5-stage pipeline with hazard handling and a
-   timing-closed target.
-4. **Formal verification** — equivalence properties between the reference
-   model and RTL beyond simulation.
+3. **Five-stage pipeline** — IF/ID/EX/MEM/WB with forwarding and hazard handling, then a timing-closed target.
+4. **Formal verification** — equivalence properties between the reference model and RTL beyond simulation.
+
+Current limitations: single-cycle only, no byte addressing, no exceptions, and
+`CALL` takes a register target rather than a label. Memory initialization is a
+simulation/FPGA-flow feature; the generic synthesized core has no ROM init.
 
 ---
 
-*DUSTIN-16 — built from scratch, one verified block at a time, now a complete
-processor.*
+<p align="center"><sub>DUSTIN-16 · ISA v0.1 · built from scratch, one verified block at a time</sub></p>

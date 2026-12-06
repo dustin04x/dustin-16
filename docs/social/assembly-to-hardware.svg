@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350" role="img" aria-labelledby="title desc">
+<title id="title">From assembly to hardware</title>
+<desc id="desc">An assembly ADD becomes the 16-bit word 0x2312, is fetched from instruction memory, and executes as 5 + 3 = 8 in R3.</desc>
+<defs><marker id="arrow-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#151515"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#B4451E"/></marker><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#96948C"/></marker></defs>
+<rect x="0" y="0" width="1080" height="1350" rx="0" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="64" y="64" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#B4451E" font-weight="650" text-anchor="start" letter-spacing="2.2">DUSTIN-16  ·  TOOLCHAIN</text>
+<text x="64" y="126" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="42" fill="#151515" font-weight="750" text-anchor="start">From assembly</text>
+<text x="64" y="174" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="42" fill="#151515" font-weight="750" text-anchor="start">to hardware</text>
+<text x="64" y="210" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#6D6C66" font-weight="400" text-anchor="start">One line of source becomes one 16-bit word the CPU can execute.</text>
+<line x1="64" y1="232" x2="1016" y2="232" stroke="#D9D5CB" stroke-width="1"/>
+<text x="64" y="262" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#96948C" font-weight="650" text-anchor="start" letter-spacing="1.5">PROGRAMS/07_EXAMPLE_ARITHMETIC.ASM</text>
+<rect x="64" y="276" width="952" height="138" rx="8" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="80" y="297" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="15" fill="#343434" font-weight="400" text-anchor="start">MOVI R1, 5</text>
+<text x="80" y="325" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="15" fill="#343434" font-weight="400" text-anchor="start">MOVI R2, 3</text>
+<rect x="70" y="339" width="940" height="28" rx="4" fill="#F7E9E2" stroke="none" stroke-width="1.2"/>
+<text x="80" y="353" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="15" fill="#343434" font-weight="400" text-anchor="start">ADD  R3, R1, R2</text>
+<text x="80" y="381" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="15" fill="#343434" font-weight="400" text-anchor="start">HALT</text>
+<rect x="64" y="424" width="952" height="46" rx="6" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="84" y="453" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="11" fill="#151515" font-weight="400" text-anchor="start">$ dustin16-as programs/07_example_arithmetic.asm -f mem -o build/arith.hex</text>
+<text x="800" y="453" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">Rust assembler</text>
+<text x="64" y="504" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#96948C" font-weight="650" text-anchor="start" letter-spacing="1.4">ENCODED INSTRUCTION</text>
+<text x="64" y="548" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="34" fill="#B4451E" font-weight="750" text-anchor="start">0x2312</text>
+<text x="250" y="546" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="20" fill="#151515" font-weight="400" text-anchor="start">0010 0011 0001 0010</text>
+<text x="250" y="570" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="11.5" fill="#6D6C66" font-weight="400" text-anchor="start">opcode 0010    rd 0011    rs1 0010    rs2 0010</text>
+<rect x="64" y="598" width="952" height="66" rx="6" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="0.9"/>
+<circle cx="90" cy="626" r="12" fill="#151515"/>
+<text x="90" y="631" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>
+<text x="116" y="622" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15.5" fill="#151515" font-weight="650" text-anchor="start">Fetch</text>
+<text x="116" y="642" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.8" fill="#6D6C66" font-weight="400" text-anchor="start">PC = 0x0002 -&gt; instruction memory returns 0x2312</text>
+<rect x="64" y="676" width="952" height="66" rx="6" fill="#FBFAF7" stroke="#D9D5CB" stroke-width="0.9"/>
+<circle cx="90" cy="704" r="12" fill="#151515"/>
+<text x="90" y="709" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">2</text>
+<text x="116" y="700" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15.5" fill="#151515" font-weight="650" text-anchor="start">Decode</text>
+<text x="116" y="720" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.8" fill="#6D6C66" font-weight="400" text-anchor="start">opcode 0010 = ADD; rd = R3, rs1 = R1, rs2 = R2</text>
+<rect x="64" y="754" width="952" height="66" rx="6" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="0.9"/>
+<circle cx="90" cy="782" r="12" fill="#151515"/>
+<text x="90" y="787" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">3</text>
+<text x="116" y="778" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15.5" fill="#151515" font-weight="650" text-anchor="start">Read</text>
+<text x="116" y="798" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.8" fill="#6D6C66" font-weight="400" text-anchor="start">R1 = 5, R2 = 3 arrive at the ALU inputs</text>
+<rect x="64" y="832" width="952" height="66" rx="6" fill="#FBFAF7" stroke="#D9D5CB" stroke-width="0.9"/>
+<circle cx="90" cy="860" r="12" fill="#151515"/>
+<text x="90" y="865" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">4</text>
+<text x="116" y="856" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15.5" fill="#151515" font-weight="650" text-anchor="start">Execute</text>
+<text x="116" y="876" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.8" fill="#6D6C66" font-weight="400" text-anchor="start">5 + 3 = 8; flags Z=0 N=0 C=0 V=0</text>
+<rect x="64" y="910" width="952" height="66" rx="6" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="0.9"/>
+<circle cx="90" cy="938" r="12" fill="#B4451E"/>
+<text x="90" y="943" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">5</text>
+<text x="116" y="934" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15.5" fill="#151515" font-weight="650" text-anchor="start">Write</text>
+<text x="116" y="954" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.8" fill="#6D6C66" font-weight="400" text-anchor="start">R3 = 8 at the clock edge; PC advances to 0x0003</text>
+<rect x="64" y="1040" width="952" height="130" rx="8" fill="#F7E9E2" stroke="#B4451E" stroke-width="1.2"/>
+<text x="84" y="1074" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#B4451E" font-weight="650" text-anchor="start" letter-spacing="1.4">FINAL RESULT</text>
+<text x="84" y="1116" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="34" fill="#151515" font-weight="750" text-anchor="start">R3 = 8</text>
+<text x="300" y="1108" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#6D6C66" font-weight="400" text-anchor="start">MOVI and ADD are ordinary instructions:</text>
+<text x="300" y="1128" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#6D6C66" font-weight="400" text-anchor="start">no compiler, no microcode, no hidden runtime.</text>
+<text x="64" y="1240" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">One instruction · one clock cycle · checked against an independent model</text>
+<text x="64" y="1300" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">DUSTIN-16  ·  Rust assembler  ·  SystemVerilog CPU</text>
+</svg>

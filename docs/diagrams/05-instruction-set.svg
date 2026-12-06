@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1040" viewBox="0 0 1500 1040" role="img" aria-labelledby="title desc">
+<title id="title">DUSTIN-16 instruction set overview</title>
+<desc id="desc">All 24 documented DUSTIN-16 instructions grouped by purpose, with a short explanation and an assembly example for each category.</desc>
+<defs><marker id="arrow-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#151515"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#B4451E"/></marker><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#96948C"/></marker></defs>
+<rect x="0" y="0" width="1500" height="1040" rx="0" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="64" y="50" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#B4451E" font-weight="600" text-anchor="start" letter-spacing="2.2">DUSTIN-16 · VISUAL GUIDE</text>
+<text x="1436" y="50" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#96948C" font-weight="600" text-anchor="end" letter-spacing="1.6">DIAGRAM 05 / 10</text>
+<text x="64" y="96" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="33" fill="#151515" font-weight="700" text-anchor="start">The instruction set, grouped by purpose</text>
+<text x="64" y="127" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6D6C66" font-weight="400" text-anchor="start">24 real mnemonics, plus MOV as an ISA-defined alias for OR rd, rs, rs.</text>
+<line x1="64" y1="151" x2="1436" y2="151" stroke="#D9D5CB" stroke-width="1.2"/>
+<line x1="64" y1="986" x2="1436" y2="986" stroke="#D9D5CB" stroke-width="1"/>
+<text x="64" y="1012" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="start">DUSTIN-16 · single-cycle RISC · ISA v0.1</text>
+<text x="1436" y="1012" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="end">github.com/dustin04x/dustin-16</text>
+<text x="64" y="182" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.5" fill="#6D6C66" font-weight="400" text-anchor="start">Every instruction is exactly 16 bits and one word. There are no hidden pseudo-instructions except MOV.</text>
+<rect x="64" y="210" width="330" height="330" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="82" y="238" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" fill="#151515" font-weight="650" text-anchor="start">Arithmetic</text>
+<text x="82" y="256" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">integer add and subtract</text>
+<line x1="82" y1="268" x2="376" y2="268" stroke="#D9D5CB" stroke-width="1"/>
+<text x="82" y="292" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">ADD</text>
+<text x="156" y="292" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">add two registers</text>
+<text x="156" y="310" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">ADD R3, R1, R2</text>
+<text x="82" y="350" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">SUB</text>
+<text x="156" y="350" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">subtract registers</text>
+<text x="156" y="368" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">SUB R4, R1, R2</text>
+<text x="82" y="408" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">ADDI</text>
+<text x="156" y="408" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">add signed 4-bit immediate</text>
+<text x="156" y="426" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">ADDI R1, R1, -1</text>
+<rect x="414" y="210" width="330" height="330" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="432" y="238" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" fill="#151515" font-weight="650" text-anchor="start">Logical</text>
+<text x="432" y="256" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">bitwise operations</text>
+<line x1="432" y1="268" x2="726" y2="268" stroke="#D9D5CB" stroke-width="1"/>
+<text x="432" y="292" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">AND</text>
+<text x="506" y="292" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">bitwise AND</text>
+<text x="506" y="310" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">AND R5, R1, R2</text>
+<text x="432" y="350" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">OR</text>
+<text x="506" y="350" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">bitwise OR</text>
+<text x="506" y="368" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">OR  R6, R1, R2</text>
+<text x="432" y="408" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">XOR</text>
+<text x="506" y="408" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">bitwise XOR</text>
+<text x="506" y="426" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">XOR R7, R1, R2</text>
+<text x="432" y="466" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">NOT</text>
+<text x="506" y="466" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">invert every bit</text>
+<text x="506" y="484" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">NOT R8, R1</text>
+<rect x="764" y="210" width="330" height="330" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="782" y="238" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" fill="#151515" font-weight="650" text-anchor="start">Data movement</text>
+<text x="782" y="256" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">move values into registers</text>
+<line x1="782" y1="268" x2="1076" y2="268" stroke="#D9D5CB" stroke-width="1"/>
+<text x="782" y="292" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">MOVI</text>
+<text x="856" y="292" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">load 0..255, zero-extended</text>
+<text x="856" y="310" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">MOVI R1, 190</text>
+<text x="782" y="350" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">MOV</text>
+<text x="856" y="350" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">copy register (pseudo)</text>
+<text x="856" y="368" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">MOV R3, R1</text>
+<rect x="1114" y="210" width="330" height="330" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1132" y="238" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" fill="#151515" font-weight="650" text-anchor="start">Memory</text>
+<text x="1132" y="256" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">word-addressed loads and stores</text>
+<line x1="1132" y1="268" x2="1426" y2="268" stroke="#D9D5CB" stroke-width="1"/>
+<text x="1132" y="292" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">LOAD</text>
+<text x="1206" y="292" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">read word at base+offset</text>
+<text x="1206" y="310" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">LOAD R3, R2, 4</text>
+<text x="1132" y="350" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">STORE</text>
+<text x="1206" y="350" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">write word at base+offset</text>
+<text x="1206" y="368" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">STORE R1, R2, 4</text>
+<rect x="64" y="560" width="680" height="340" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="82" y="588" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" fill="#151515" font-weight="650" text-anchor="start">Branching</text>
+<text x="82" y="606" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">nine conditions, PC-relative, offset in words</text>
+<line x1="82" y1="618" x2="726" y2="618" stroke="#D9D5CB" stroke-width="1"/>
+<text x="82" y="650" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">BEQ</text>
+<text x="134" y="650" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#343434" font-weight="400" text-anchor="start">label</text>
+<text x="204" y="650" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">Z=1</text>
+<text x="82" y="692" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">BNE</text>
+<text x="134" y="692" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#343434" font-weight="400" text-anchor="start">label</text>
+<text x="204" y="692" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">Z=0</text>
+<text x="82" y="734" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">BMI</text>
+<text x="134" y="734" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#343434" font-weight="400" text-anchor="start">label</text>
+<text x="204" y="734" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">N=1</text>
+<text x="302" y="650" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">BPL</text>
+<text x="354" y="650" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#343434" font-weight="400" text-anchor="start">label</text>
+<text x="424" y="650" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">N=0</text>
+<text x="302" y="692" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">BCS</text>
+<text x="354" y="692" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#343434" font-weight="400" text-anchor="start">label</text>
+<text x="424" y="692" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">C=1</text>
+<text x="302" y="734" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">BCC</text>
+<text x="354" y="734" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#343434" font-weight="400" text-anchor="start">label</text>
+<text x="424" y="734" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">C=0</text>
+<text x="522" y="650" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">BVS</text>
+<text x="574" y="650" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#343434" font-weight="400" text-anchor="start">label</text>
+<text x="644" y="650" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">V=1</text>
+<text x="522" y="692" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">BVC</text>
+<text x="574" y="692" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#343434" font-weight="400" text-anchor="start">label</text>
+<text x="644" y="692" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">V=0</text>
+<text x="522" y="734" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">JMP</text>
+<text x="574" y="734" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#343434" font-weight="400" text-anchor="start">-4</text>
+<text x="644" y="734" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">always</text>
+<text x="82" y="798" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#B4451E" font-weight="400" text-anchor="start">BEQ target        ; target = PC + sign_extend(offset8)</text>
+<text x="82" y="818" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#B4451E" font-weight="400" text-anchor="start">JMP -4            ; unconditional, offset in words</text>
+<text x="82" y="846" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#96948C" font-weight="400" text-anchor="start">Branches read existing flags; they never modify them.</text>
+<rect x="764" y="560" width="330" height="340" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="782" y="588" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" fill="#151515" font-weight="650" text-anchor="start">Subroutines</text>
+<text x="782" y="606" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">register-target control transfer</text>
+<line x1="782" y1="618" x2="1076" y2="618" stroke="#D9D5CB" stroke-width="1"/>
+<text x="782" y="642" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">CALL</text>
+<text x="856" y="642" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">save PC+1 in R15, jump</text>
+<text x="856" y="660" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">CALL R2</text>
+<text x="782" y="700" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">RET</text>
+<text x="856" y="700" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">jump to address in R15</text>
+<text x="856" y="718" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">RET</text>
+<text x="782" y="758" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">JMP_R</text>
+<text x="856" y="758" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">jump to any register</text>
+<text x="856" y="776" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">JMP_R R5</text>
+<rect x="1114" y="560" width="330" height="340" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1132" y="588" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13.5" fill="#151515" font-weight="650" text-anchor="start">Processor control</text>
+<text x="1132" y="606" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">start and stop</text>
+<line x1="1132" y1="618" x2="1426" y2="618" stroke="#D9D5CB" stroke-width="1"/>
+<text x="1132" y="642" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">NOP</text>
+<text x="1206" y="642" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">do nothing, advance PC</text>
+<text x="1206" y="660" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">NOP</text>
+<text x="1132" y="700" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="700" text-anchor="start">HALT</text>
+<text x="1206" y="700" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">stop fetching; PC held</text>
+<text x="1206" y="718" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#B4451E" font-weight="400" text-anchor="start">HALT</text>
+<text x="1132" y="846" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">Reserved encodings stop the</text>
+<text x="1132" y="862" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">CPU with illegal status.</text>
+<rect x="64" y="930" width="1380" height="48" rx="8" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="84" y="960" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.8" fill="#6D6C66" font-weight="400" text-anchor="start">Instruction formats:  R (registers)  ·  I (ADDI)  ·  I' (MOVI)  ·  M (LOAD/STORE)  ·  B (branch)  ·  S (SPECIAL)</text>
+</svg>

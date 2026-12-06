@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="920" viewBox="0 0 1500 920" role="img" aria-labelledby="title desc">
+<title id="title">Branching, CALL and RET in DUSTIN-16</title>
+<desc id="desc">How the program counter advances sequentially, redirects for a conditional branch, jumps through a register, and returns from a subroutine using R15.</desc>
+<defs><marker id="arrow-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#151515"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#B4451E"/></marker><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#96948C"/></marker></defs>
+<rect x="0" y="0" width="1500" height="920" rx="0" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="64" y="50" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#B4451E" font-weight="600" text-anchor="start" letter-spacing="2.2">DUSTIN-16 · VISUAL GUIDE</text>
+<text x="1436" y="50" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#96948C" font-weight="600" text-anchor="end" letter-spacing="1.6">DIAGRAM 07 / 10</text>
+<text x="64" y="96" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="33" fill="#151515" font-weight="700" text-anchor="start">Changing the flow of execution</text>
+<text x="64" y="127" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6D6C66" font-weight="400" text-anchor="start">Sequential execution increments PC by one word. Control flow overwrites it.</text>
+<line x1="64" y1="151" x2="1436" y2="151" stroke="#D9D5CB" stroke-width="1.2"/>
+<line x1="64" y1="866" x2="1436" y2="866" stroke="#D9D5CB" stroke-width="1"/>
+<text x="64" y="892" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="start">DUSTIN-16 · single-cycle RISC · ISA v0.1</text>
+<text x="1436" y="892" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="end">github.com/dustin04x/dustin-16</text>
+<rect x="64" y="190" width="440" height="390" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="84" y="222" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#151515" font-weight="650" text-anchor="start">Sequential</text>
+<text x="84" y="241" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#96948C" font-weight="400" text-anchor="start">PC + 1 each cycle</text>
+<line x1="84" y1="253" x2="484" y2="253" stroke="#D9D5CB" stroke-width="1"/>
+<rect x="82" y="266" width="404" height="94" rx="8" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="98" y="287" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">0  MOVI R1, 5</text>
+<text x="98" y="304" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">1  MOVI R2, 3</text>
+<text x="98" y="321" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">2  ADD  R3, R1, R2</text>
+<text x="98" y="338" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">3  HALT</text>
+<text x="84" y="438" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#96948C" font-weight="600" text-anchor="start" letter-spacing="1">PC execution order</text>
+<rect x="86" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="109.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">0</text>
+<path d="M 132 469 L 146 469" fill="none" stroke="#96948C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)"/>
+<rect x="146" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="169.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">1</text>
+<path d="M 192 469 L 206 469" fill="none" stroke="#96948C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)"/>
+<rect x="206" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="229.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">2</text>
+<path d="M 252 469 L 266 469" fill="none" stroke="#96948C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)"/>
+<rect x="266" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="289.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">3</text>
+<text x="84" y="512" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">PC stops on HALT</text>
+<rect x="524" y="190" width="440" height="390" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="544" y="222" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#151515" font-weight="650" text-anchor="start">Conditional branch</text>
+<text x="544" y="241" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#96948C" font-weight="400" text-anchor="start">BEQ skips one word when Z=1</text>
+<line x1="544" y1="253" x2="944" y2="253" stroke="#D9D5CB" stroke-width="1"/>
+<rect x="542" y="266" width="404" height="145" rx="8" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="558" y="287" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">0  MOVI R1, 5</text>
+<text x="558" y="304" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">1  MOVI R2, 5</text>
+<text x="558" y="321" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">2  SUB  R0, R1, R2</text>
+<text x="558" y="338" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">3  BEQ  +2</text>
+<text x="558" y="355" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">4  MOVI R3, 99</text>
+<text x="558" y="372" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">5  MOVI R3, 7</text>
+<text x="558" y="389" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">6  HALT</text>
+<text x="544" y="438" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#96948C" font-weight="600" text-anchor="start" letter-spacing="1">PC execution order</text>
+<rect x="546" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="569.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">0</text>
+<path d="M 592 469 L 606 469" fill="none" stroke="#96948C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)"/>
+<rect x="606" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="629.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">1</text>
+<path d="M 652 469 L 666 469" fill="none" stroke="#96948C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)"/>
+<rect x="666" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="689.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">2</text>
+<path d="M 712 469 L 726 469" fill="none" stroke="#96948C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)"/>
+<rect x="726" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="749.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">3</text>
+<path d="M 772 469 L 786 469" fill="none" stroke="#96948C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)"/>
+<rect x="786" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="809.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">5</text>
+<path d="M 832 469 L 846 469" fill="none" stroke="#96948C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)"/>
+<rect x="846" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="869.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">6</text>
+<rect x="736.775" y="435" width="84.44999999999999" height="16" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="779.0" y="444" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" fill="#96948C" font-weight="600" text-anchor="middle">skips one word</text>
+<text x="544" y="512" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#B4451E" font-weight="400" text-anchor="start">R3 = 7; word 4 never runs</text>
+<text x="544" y="540" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#96948C" font-weight="400" text-anchor="start">Flags from SUB: Z=1. BEQ is taken.</text>
+<rect x="984" y="190" width="440" height="390" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1004" y="222" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#151515" font-weight="650" text-anchor="start">CALL and RET</text>
+<text x="1004" y="241" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#96948C" font-weight="400" text-anchor="start">R15 saves the return address</text>
+<line x1="1004" y1="253" x2="1404" y2="253" stroke="#D9D5CB" stroke-width="1"/>
+<rect x="1002" y="266" width="404" height="128" rx="8" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1018" y="287" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">0  MOVI R2, 4</text>
+<text x="1018" y="304" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">1  CALL R2</text>
+<text x="1018" y="321" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">2  HALT</text>
+<text x="1018" y="338" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">3  NOP</text>
+<text x="1018" y="355" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">4  MOVI R3, 42</text>
+<text x="1018" y="372" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.2" fill="#343434" font-weight="400" text-anchor="start">5  RET</text>
+<text x="1004" y="438" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#96948C" font-weight="600" text-anchor="start" letter-spacing="1">PC execution order</text>
+<rect x="1006" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1029.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">0</text>
+<path d="M 1052 469 L 1066 469" fill="none" stroke="#96948C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)"/>
+<rect x="1066" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1089.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">1</text>
+<path d="M 1112 469 L 1126 469" fill="none" stroke="#96948C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)"/>
+<rect x="1126" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1149.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">4</text>
+<path d="M 1172 469 L 1186 469" fill="none" stroke="#96948C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)"/>
+<rect x="1186" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1209.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">5</text>
+<path d="M 1232 469 L 1246 469" fill="none" stroke="#96948C" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)"/>
+<rect x="1246" y="452" width="46" height="34" rx="5" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1269.0" y="474" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#151515" font-weight="700" text-anchor="middle">2</text>
+<text x="1004" y="512" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#B4451E" font-weight="400" text-anchor="start">R15 = 2; resumes at 2</text>
+<text x="1004" y="540" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#96948C" font-weight="400" text-anchor="start">CALL writes PC+1 into R15, then jumps.</text>
+<rect x="64" y="610" width="650" height="220" rx="9" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="84" y="642" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start">Branch target</text>
+<text x="84" y="670" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#B4451E" font-weight="400" text-anchor="start">target = PC_of_branch + sign_extend(offset8)</text>
+<text x="84" y="696" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">offset8 is signed, measured in words, range -128..+127.</text>
+<text x="84" y="722" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#343434" font-weight="400" text-anchor="start">BEQ at PC 3 with offset +2 -&gt; target 5</text>
+<text x="84" y="744" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#343434" font-weight="400" text-anchor="start">Encoding: E002  (cond=0000, offset=00000010)</text>
+<text x="84" y="774" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#96948C" font-weight="400" text-anchor="start">JMP is condition 1000: always taken. JMP_R uses a register.</text>
+<text x="84" y="798" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#96948C" font-weight="400" text-anchor="start">Branches read Z/N/C/V; they never write flags.</text>
+<rect x="736" y="610" width="700" height="220" rx="9" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="756" y="642" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start">Subroutine link</text>
+<text x="756" y="670" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="11.5" fill="#B4451E" font-weight="400" text-anchor="start">CALL Rs:   R15 &lt;- PC + 1;  PC &lt;- Rs</text>
+<text x="756" y="694" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="11.5" fill="#B4451E" font-weight="400" text-anchor="start">RET:       PC &lt;- R15</text>
+<text x="756" y="718" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="11.5" fill="#343434" font-weight="400" text-anchor="start">JMP_R Rs:  PC &lt;- Rs  (no link write)</text>
+<text x="756" y="748" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">In the example: CALL at PC 1 writes R15 = 2,</text>
+<text x="756" y="768" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">jumps to 4, runs the subroutine, and RET returns to 2.</text>
+<text x="756" y="798" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">R15 is a software convention. Nested calls must save it themselves.</text>
+</svg>

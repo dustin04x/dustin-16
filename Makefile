@@ -249,6 +249,14 @@ diagram-cpu:
 	$(DOT) -Tsvg docs/images/cpu-instruction-flow.dot -o docs/images/cpu-instruction-flow.svg
 	$(DOT) -Tsvg docs/images/memory-interface.dot -o docs/images/memory-interface.svg
 
+# Regenerate the ten teaching diagrams from the deterministic generator.
+diagrams:
+	$(PYTHON) tools/diagrams/generate.py
+
+# Also rasterize the four LinkedIn posters (requires rsvg-convert).
+social:
+	$(PYTHON) tools/diagrams/generate.py --social
+
 # Regenerate all README images.
 # Depends on diagram-adder4 (so the synth svg exists) and sim-adder4 (so the VCD is fresh).
 # Creates: architectural block diagram, ripple-carry flow, synthesized schematic, waveform.
@@ -404,4 +412,4 @@ synth:
 
 # Mark every target above as "phony" so make always runs them, even if a
 # file or directory happens to share the same name.
-.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile sim-decoder test-decoder sim-immediate test-immediate sim-branch test-branch sim-control test-control test-control-all sim-pc test-pc sim-pc-incrementer test-pc-incrementer sim-next-pc test-next-pc sim-fetch test-fetch test-fetch-all validate-isa diagram-isa diagram-cpu sim-memory test-memory sim-cpu test-cpu sim-program assembler test-assembler assemble-programs test-reference test-programs test-random test-all lint synth
+.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg diagrams social images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile sim-decoder test-decoder sim-immediate test-immediate sim-branch test-branch sim-control test-control test-control-all sim-pc test-pc sim-pc-incrementer test-pc-incrementer sim-next-pc test-next-pc sim-fetch test-fetch test-fetch-all validate-isa diagram-isa diagram-cpu sim-memory test-memory sim-cpu test-cpu sim-program assembler test-assembler assemble-programs test-reference test-programs test-random test-all lint synth

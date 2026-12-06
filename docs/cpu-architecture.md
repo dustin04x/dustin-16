@@ -168,7 +168,7 @@ unchanged.
 | Decoder, immediate generator, branch unit, control unit | done | module testbenches |
 | PC, next-PC, incrementer, fetch unit | done | `tb_fetch_unit` (515 checks) |
 | Instruction/data memory | done | `tb_memory` (13 checks) |
-| CPU integration | done | `tb_cpu`, 13 directed programs, 50 random programs |
+| CPU integration | done | `tb_cpu`, 18 directed programs, 50 random programs |
 | Independent reference model | done | 23 Python unit tests + program runner |
 | Assembler | done | 16 unit + 7 integration tests |
 | Synthesis | done | `make synth` (Yosys, `check -assert`) |

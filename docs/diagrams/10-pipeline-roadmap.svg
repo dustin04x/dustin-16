@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1000" viewBox="0 0 1500 1000" role="img" aria-labelledby="title desc">
+<title id="title">Single-cycle now, five-stage pipeline later</title>
+<desc id="desc">Comparison of the implemented single-cycle DUSTIN-16 CPU with a planned five-stage pipeline. The pipeline is not implemented and has no measured performance.</desc>
+<defs><marker id="arrow-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#151515"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#B4451E"/></marker><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#96948C"/></marker></defs>
+<rect x="0" y="0" width="1500" height="1000" rx="0" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="64" y="50" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#B4451E" font-weight="600" text-anchor="start" letter-spacing="2.2">DUSTIN-16 · VISUAL GUIDE</text>
+<text x="1436" y="50" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#96948C" font-weight="600" text-anchor="end" letter-spacing="1.6">DIAGRAM 10 / 10</text>
+<text x="64" y="96" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="33" fill="#151515" font-weight="700" text-anchor="start">Current architecture vs planned pipeline</text>
+<text x="64" y="127" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6D6C66" font-weight="400" text-anchor="start">Only the left side exists in RTL today. The right side is a development plan.</text>
+<line x1="64" y1="151" x2="1436" y2="151" stroke="#D9D5CB" stroke-width="1.2"/>
+<line x1="64" y1="946" x2="1436" y2="946" stroke="#D9D5CB" stroke-width="1"/>
+<text x="64" y="972" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="start">DUSTIN-16 · single-cycle RISC · ISA v0.1</text>
+<text x="1436" y="972" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="end">github.com/dustin04x/dustin-16</text>
+<rect x="64" y="190" width="640" height="310" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="84" y="220" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#151515" font-weight="650" text-anchor="start">Current: single-cycle CPU</text>
+<text x="84" y="239" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#B4451E" font-weight="600" text-anchor="start">implemented and verified</text>
+<text x="84" y="272" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#96948C" font-weight="600" text-anchor="start" letter-spacing="1">Clock</text>
+<line x1="84" y1="290" x2="670" y2="290" stroke="#D9D5CB" stroke-width="1.2"/>
+<line x1="110" y1="284" x2="110" y2="296" stroke="#151515" stroke-width="1.3"/>
+<line x1="290" y1="284" x2="290" y2="296" stroke="#151515" stroke-width="1.3"/>
+<line x1="470" y1="284" x2="470" y2="296" stroke="#151515" stroke-width="1.3"/>
+<line x1="650" y1="284" x2="650" y2="296" stroke="#151515" stroke-width="1.3"/>
+<rect x="110" y="312" width="170" height="62" rx="6" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="122" y="334" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">instruction 1</text>
+<text x="122" y="352" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" fill="#6D6C66" font-weight="400" text-anchor="start">fetch · decode · read</text>
+<text x="122" y="366" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" fill="#6D6C66" font-weight="400" text-anchor="start">execute · memory · write</text>
+<rect x="290" y="312" width="170" height="62" rx="6" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="302" y="334" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">instruction 2</text>
+<text x="302" y="352" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" fill="#6D6C66" font-weight="400" text-anchor="start">fetch · decode · read</text>
+<text x="302" y="366" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" fill="#6D6C66" font-weight="400" text-anchor="start">execute · memory · write</text>
+<rect x="470" y="312" width="170" height="62" rx="6" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="482" y="334" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">instruction 3</text>
+<text x="482" y="352" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" fill="#6D6C66" font-weight="400" text-anchor="start">fetch · decode · read</text>
+<text x="482" y="366" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.8" fill="#6D6C66" font-weight="400" text-anchor="start">execute · memory · write</text>
+<text x="84" y="400" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">One instruction occupies the whole datapath for one clock.</text>
+<text x="84" y="420" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">No pipeline registers. No hazards to resolve.</text>
+<rect x="424.56875" y="445.5" width="150.86249999999998" height="17.5" rx="3" fill="#F7F5EF" stroke="none" stroke-width="1.2"/>
+<text x="500" y="456" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="middle">1 instruction in flight</text>
+<text x="84" y="480" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">This is what the RTL and every test in this repository execute.</text>
+<rect x="736" y="190" width="700" height="310" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2" stroke-dasharray="6 5"/>
+<text x="756" y="220" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#151515" font-weight="650" text-anchor="start">Planned: five-stage pipeline</text>
+<rect x="1050" y="202" width="110" height="24" rx="4" fill="#FBFAF7" stroke="#96948C" stroke-width="1.2" stroke-dasharray="3 3"/>
+<text x="1105" y="218" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9" fill="#6D6C66" font-weight="700" text-anchor="middle" letter-spacing="1.2">PLANNED</text>
+<text x="756" y="239" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#96948C" font-weight="400" text-anchor="start">not implemented; no measured performance</text>
+<rect x="756" y="258" width="118" height="40" rx="5" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="766" y="276" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="11" fill="#151515" font-weight="700" text-anchor="start">IF</text>
+<text x="766" y="291" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#6D6C66" font-weight="400" text-anchor="start">fetch</text>
+<rect x="888" y="258" width="118" height="40" rx="5" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="898" y="276" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="11" fill="#151515" font-weight="700" text-anchor="start">ID</text>
+<text x="898" y="291" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#6D6C66" font-weight="400" text-anchor="start">decode</text>
+<rect x="1020" y="258" width="118" height="40" rx="5" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1030" y="276" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="11" fill="#151515" font-weight="700" text-anchor="start">EX</text>
+<text x="1030" y="291" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#6D6C66" font-weight="400" text-anchor="start">execute</text>
+<rect x="1152" y="258" width="118" height="40" rx="5" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1162" y="276" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="11" fill="#151515" font-weight="700" text-anchor="start">MEM</text>
+<text x="1162" y="291" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#6D6C66" font-weight="400" text-anchor="start">memory</text>
+<rect x="1284" y="258" width="118" height="40" rx="5" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1294" y="276" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="11" fill="#151515" font-weight="700" text-anchor="start">WB</text>
+<text x="1294" y="291" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#6D6C66" font-weight="400" text-anchor="start">write back</text>
+<text x="811.0" y="324" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#96948C" font-weight="400" text-anchor="middle">1</text>
+<text x="873.0" y="324" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#96948C" font-weight="400" text-anchor="middle">2</text>
+<text x="935.0" y="324" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#96948C" font-weight="400" text-anchor="middle">3</text>
+<text x="997.0" y="324" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#96948C" font-weight="400" text-anchor="middle">4</text>
+<text x="1059.0" y="324" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#96948C" font-weight="400" text-anchor="middle">5</text>
+<text x="1121.0" y="324" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#96948C" font-weight="400" text-anchor="middle">6</text>
+<text x="1183.0" y="324" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#96948C" font-weight="400" text-anchor="middle">7</text>
+<text x="1245.0" y="324" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.5" fill="#96948C" font-weight="400" text-anchor="middle">8</text>
+<rect x="780" y="330" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="810.0" y="346" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">IF</text>
+<rect x="842" y="330" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="872.0" y="346" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">ID</text>
+<rect x="904" y="330" width="60" height="22" rx="3" fill="#F7E9E2" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="934.0" y="346" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#B4451E" font-weight="650" text-anchor="middle">EX</text>
+<rect x="966" y="330" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="996.0" y="346" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">MEM</text>
+<rect x="1028" y="330" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1058.0" y="346" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">WB</text>
+<rect x="842" y="354" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="872.0" y="370" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">IF</text>
+<rect x="904" y="354" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="934.0" y="370" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">ID</text>
+<rect x="966" y="354" width="60" height="22" rx="3" fill="#F7E9E2" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="996.0" y="370" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#B4451E" font-weight="650" text-anchor="middle">EX</text>
+<rect x="1028" y="354" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1058.0" y="370" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">MEM</text>
+<rect x="1090" y="354" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1120.0" y="370" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">WB</text>
+<rect x="904" y="378" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="934.0" y="394" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">IF</text>
+<rect x="966" y="378" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="996.0" y="394" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">ID</text>
+<rect x="1028" y="378" width="60" height="22" rx="3" fill="#F7E9E2" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1058.0" y="394" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#B4451E" font-weight="650" text-anchor="middle">EX</text>
+<rect x="1090" y="378" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1120.0" y="394" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">MEM</text>
+<rect x="1152" y="378" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1182.0" y="394" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">WB</text>
+<rect x="966" y="402" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="996.0" y="418" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">IF</text>
+<rect x="1028" y="402" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1058.0" y="418" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">ID</text>
+<rect x="1090" y="402" width="60" height="22" rx="3" fill="#F7E9E2" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1120.0" y="418" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#B4451E" font-weight="650" text-anchor="middle">EX</text>
+<rect x="1152" y="402" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1182.0" y="418" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">MEM</text>
+<rect x="1214" y="402" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1244.0" y="418" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">WB</text>
+<rect x="1028" y="426" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1058.0" y="442" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">IF</text>
+<rect x="1090" y="426" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1120.0" y="442" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">ID</text>
+<rect x="1152" y="426" width="60" height="22" rx="3" fill="#F7E9E2" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1182.0" y="442" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#B4451E" font-weight="650" text-anchor="middle">EX</text>
+<rect x="1214" y="426" width="60" height="22" rx="3" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="0.8"/>
+<text x="1244.0" y="442" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="8.5" fill="#343434" font-weight="650" text-anchor="middle">MEM</text>
+<text x="756" y="470" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#6D6C66" font-weight="400" text-anchor="start">After the fill phase, five instructions overlap.</text>
+<text x="756" y="486" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#6D6C66" font-weight="400" text-anchor="start">Each stage works on a different instruction.</text>
+<rect x="64" y="530" width="640" height="330" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="84" y="562" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start">What each pipeline stage would do</text>
+<rect x="84" y="581" width="36" height="22" rx="4" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="102" y="598" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#151515" font-weight="700" text-anchor="middle">IF</text>
+<text x="136" y="598" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#343434" font-weight="400" text-anchor="start">fetch the word at PC; PC+1</text>
+<rect x="84" y="626" width="36" height="22" rx="4" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="102" y="643" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#151515" font-weight="700" text-anchor="middle">ID</text>
+<text x="136" y="643" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#343434" font-weight="400" text-anchor="start">decode fields, read registers</text>
+<rect x="84" y="671" width="36" height="22" rx="4" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="102" y="688" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#151515" font-weight="700" text-anchor="middle">EX</text>
+<text x="136" y="688" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#343434" font-weight="400" text-anchor="start">ALU operation, branch decision</text>
+<rect x="84" y="716" width="36" height="22" rx="4" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="102" y="733" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#151515" font-weight="700" text-anchor="middle">MEM</text>
+<text x="136" y="733" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#343434" font-weight="400" text-anchor="start">LOAD / STORE data memory</text>
+<rect x="84" y="761" width="36" height="22" rx="4" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="102" y="778" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#151515" font-weight="700" text-anchor="middle">WB</text>
+<text x="136" y="778" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#343434" font-weight="400" text-anchor="start">write register or link value</text>
+<text x="84" y="840" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#96948C" font-weight="400" text-anchor="start">Each stage would hold its own pipeline register between clocks.</text>
+<rect x="736" y="530" width="700" height="330" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="756" y="562" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start">Why pipelining adds complexity</text>
+<text x="756" y="598" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">Data hazard</text>
+<text x="890" y="598" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.3" fill="#6D6C66" font-weight="400" text-anchor="start">the next instruction needs a result still in EX/MEM; forwarding or a stall is</text>
+<text x="890" y="611" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.3" fill="#6D6C66" font-weight="400" text-anchor="start">required.</text>
+<text x="756" y="650" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">Control hazard</text>
+<text x="890" y="650" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.3" fill="#6D6C66" font-weight="400" text-anchor="start">a branch resolves after younger instructions have entered; fetch must be</text>
+<text x="890" y="663" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.3" fill="#6D6C66" font-weight="400" text-anchor="start">redirected.</text>
+<text x="756" y="702" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">Structural hazard</text>
+<text x="890" y="702" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.3" fill="#6D6C66" font-weight="400" text-anchor="start">instruction and data memory, or one ALU, may be wanted twice in a cycle.</text>
+<text x="756" y="741" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">Precise state</text>
+<text x="890" y="741" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.3" fill="#6D6C66" font-weight="400" text-anchor="start">HALT, illegal encodings and flags must still retire in order.</text>
+<text x="756" y="824" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#B4451E" font-weight="400" text-anchor="start">No pipelined RTL exists in this repository, and no speedup is claimed.</text>
+<text x="756" y="842" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#96948C" font-weight="400" text-anchor="start">This diagram is a roadmap, not a description of implemented hardware.</text>
+</svg>

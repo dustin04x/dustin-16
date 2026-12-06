@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="940" viewBox="0 0 1500 940" role="img" aria-labelledby="title desc">
+<title id="title">Meet DUSTIN-16: processor architecture overview</title>
+<desc id="desc">Block diagram of the DUSTIN-16 single-cycle processor showing the program counter, instruction memory, decoder, control unit, register file, ALU, data memory, flags and branch unit.</desc>
+<defs><marker id="arrow-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#151515"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#B4451E"/></marker><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#96948C"/></marker></defs>
+<rect x="0" y="0" width="1500" height="940" rx="0" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="64" y="50" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#B4451E" font-weight="600" text-anchor="start" letter-spacing="2.2">DUSTIN-16 · VISUAL GUIDE</text>
+<text x="1436" y="50" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#96948C" font-weight="600" text-anchor="end" letter-spacing="1.6">DIAGRAM 01 / 10</text>
+<text x="64" y="96" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="33" fill="#151515" font-weight="700" text-anchor="start">Meet DUSTIN-16</text>
+<text x="64" y="127" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6D6C66" font-weight="400" text-anchor="start">A complete 16-bit processor in one block diagram. Normal instructions finish in one clock cycle; HALT stops fetch.</text>
+<line x1="64" y1="151" x2="1436" y2="151" stroke="#D9D5CB" stroke-width="1.2"/>
+<line x1="64" y1="886" x2="1436" y2="886" stroke="#D9D5CB" stroke-width="1"/>
+<text x="64" y="912" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="start">DUSTIN-16 · single-cycle RISC · ISA v0.1</text>
+<text x="1436" y="912" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="end">github.com/dustin04x/dustin-16</text>
+<rect x="80" y="210" width="190" height="110" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="96" y="236" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Program counter</text>
+<text x="96" y="257" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">Holds the word address</text>
+<text x="96" y="274" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">of the current instruction.</text>
+<rect x="330" y="200" width="300" height="130" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="346" y="226" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Instruction memory</text>
+<text x="346" y="247" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">65,536 × 16-bit words.</text>
+<text x="346" y="264" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">Supplies the program image</text>
+<text x="346" y="281" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">with a zero-cycle read.</text>
+<rect x="700" y="190" width="280" height="150" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="716" y="216" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Instruction decoder</text>
+<text x="716" y="237" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">Splits 16 bits into opcode</text>
+<text x="716" y="254" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">and operands, and flags</text>
+<text x="716" y="271" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">reserved encodings.</text>
+<rect x="1050" y="190" width="330" height="150" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1066" y="216" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Control unit</text>
+<text x="1066" y="237" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">Tells the datapath what</text>
+<text x="1066" y="254" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">to do: register writes, ALU</text>
+<text x="1066" y="271" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">operation, memory access, next PC.</text>
+<path d="M 270 265 L 330 265" fill="none" stroke="#151515" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-ink)"/>
+<rect x="272.86875" y="242.5" width="54.262499999999996" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="300" y="253" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="middle">address</text>
+<path d="M 630 265 L 700 265" fill="none" stroke="#151515" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-ink)"/>
+<rect x="616.7375" y="242.5" width="96.52499999999999" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="665" y="253" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="middle">instruction 16</text>
+<path d="M 980 265 L 1050 265" fill="none" stroke="#151515" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-ink)"/>
+<rect x="966.7375" y="242.5" width="96.52499999999999" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="1015" y="253" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="middle">decoded fields</text>
+<rect x="300" y="430" width="330" height="195" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="316" y="456" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Register file</text>
+<text x="316" y="477" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">16 general-purpose 16-bit</text>
+<text x="316" y="494" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">registers. R14 is the software</text>
+<text x="316" y="511" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">stack pointer, R15 the link</text>
+<text x="316" y="528" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">register. Two reads, one write.</text>
+<rect x="720" y="425" width="300" height="180" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="736" y="451" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Arithmetic logic unit</text>
+<text x="736" y="472" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">ADD, SUB, AND, OR, XOR,</text>
+<text x="736" y="489" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">NOT. One shared 16-bit adder.</text>
+<text x="736" y="506" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">Produces result and Z N C V.</text>
+<rect x="1130" y="420" width="300" height="185" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1146" y="446" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Data memory</text>
+<text x="1146" y="467" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">65,536 × 16-bit words.</text>
+<text x="1146" y="484" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">LOAD reads a word; STORE</text>
+<text x="1146" y="501" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">writes one. Addresses are</text>
+<text x="1146" y="518" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">word indices, not bytes.</text>
+<text x="1146" y="535" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">STORE data comes from the register file.</text>
+<path d="M 630 485 L 720 485" fill="none" stroke="#B4451E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<rect x="641.83125" y="462.5" width="66.3375" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="675" y="473" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#B4451E" font-weight="600" text-anchor="middle">operand A</text>
+<path d="M 630 555 L 720 555" fill="none" stroke="#B4451E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<rect x="641.83125" y="532.5" width="66.3375" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="675" y="543" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#B4451E" font-weight="600" text-anchor="middle">operand B</text>
+<path d="M 790 425 L 790 405 L 560 405 L 560 430" fill="none" stroke="#B4451E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<rect x="617.68125" y="384.5" width="114.63749999999999" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="675" y="395" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#B4451E" font-weight="600" text-anchor="middle">write result back</text>
+<path d="M 1020 480 L 1130 480" fill="none" stroke="#B4451E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<rect x="1017.68125" y="456.5" width="114.63749999999999" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="1075" y="467" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#B4451E" font-weight="600" text-anchor="middle">effective address</text>
+<rect x="720" y="690" width="300" height="120" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="736" y="716" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Status flags</text>
+<text x="736" y="737" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">Z zero · N negative</text>
+<text x="736" y="754" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">C carry · V signed overflow</text>
+<rect x="1130" y="690" width="300" height="120" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1146" y="716" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Branch unit</text>
+<text x="1146" y="737" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">Evaluates the nine branch</text>
+<text x="1146" y="754" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">conditions. JMP is unconditional.</text>
+<path d="M 870 605 L 870 690" fill="none" stroke="#151515" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-ink)"/>
+<rect x="842.86875" y="642.5" width="54.262499999999996" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="870" y="653" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="middle">Z N C V</text>
+<path d="M 1020 750 L 1130 750" fill="none" stroke="#151515" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-ink)"/>
+<rect x="1053.90625" y="727.5" width="42.1875" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="1075" y="738" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="middle">flags</text>
+<path d="M 1280 690 L 1280 660 L 1420 660 L 1420 310 L 1380 310" fill="none" stroke="#96948C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)" stroke-dasharray="5 5"/>
+<rect x="1321.5" y="639" width="81.0" height="17" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="1362" y="649" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="600" text-anchor="middle">branch taken</text>
+<line x1="1220" y1="340" x2="1220" y2="372" stroke="#96948C" stroke-width="1.3" stroke-dasharray="5 5"/>
+<line x1="500" y1="372" x2="1220" y2="372" stroke="#96948C" stroke-width="1.3" stroke-dasharray="5 5"/>
+<path d="M 500 372 L 500 430" fill="none" stroke="#96948C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)" stroke-dasharray="5 5"/>
+<path d="M 900 372 L 900 425" fill="none" stroke="#96948C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)" stroke-dasharray="5 5"/>
+<path d="M 1280 372 L 1280 420" fill="none" stroke="#96948C" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)" stroke-dasharray="5 5"/>
+<rect x="568.71875" y="351.5" width="102.5625" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="620" y="362" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="600" text-anchor="middle">control signals</text>
+<rect x="80" y="700" width="590" height="44" rx="8" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<path d="M 96 722 L 126 722" fill="none" stroke="#151515" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-ink)"/>
+<text x="134" y="726" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">Instruction flow</text>
+<path d="M 243.88 722 L 273.88 722" fill="none" stroke="#B4451E" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<text x="281.88" y="726" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">Data flow</text>
+<path d="M 352.4375 722 L 382.4375 722" fill="none" stroke="#96948C" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-muted)" stroke-dasharray="4 4"/>
+<text x="390.4375" y="726" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">Control signals</text>
+<rect x="80" y="800" width="590" height="74" rx="8" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="100" y="837" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#151515" font-weight="700" text-anchor="start">16</text>
+<text x="100" y="857" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">bits per word</text>
+<text x="245" y="837" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#151515" font-weight="700" text-anchor="start">16</text>
+<text x="245" y="857" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">registers</text>
+<text x="390" y="837" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#151515" font-weight="700" text-anchor="start">65,536</text>
+<text x="390" y="857" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">words of memory</text>
+<text x="535" y="837" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#151515" font-weight="700" text-anchor="start">1</text>
+<text x="535" y="857" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">clock per instruction</text>
+</svg>

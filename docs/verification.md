@@ -81,8 +81,13 @@ that one side performed and the other did not is detected.
 | `programs/04_memory.asm` | positive + negative offsets | mem[0x20], mem[0x38], r8=1 |
 | `programs/05_jmp_r.asm` | register jump skips words | r3=0x2A, r2=0 |
 | `programs/06_halt.asm` | HALT as first word | halted, zero steps |
+| `programs/07_example_arithmetic.asm` | MOVI + ADD example | r1=5, r2=3, r3=8 |
+| `programs/08_example_memory.asm` | STORE then LOAD at word 32 | mem[32]=190, r3=190 |
+| `programs/09_example_loop.asm` | countdown loop with BNE | r1=0, r3=3, Z=1 |
+| `programs/10_example_branch_skip.asm` | taken BEQ skips one word | r3=7, Z=1 |
+| `programs/11_example_call.asm` | CALL/RET return through R15 | r3=42, r15=2 |
 
-All 13 are compared against the reference model; none is checked only by
+All 18 are compared against the reference model; none is checked only by
 hand-written expected registers.
 
 ## 5. Random programs

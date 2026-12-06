@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1000" viewBox="0 0 1500 1000" role="img" aria-labelledby="title desc">
+<title id="title">How we know the CPU works</title>
+<desc id="desc">The same program image runs on the RTL CPU and on an independent Python reference model; per-instruction architectural state and final memory writes are compared field by field.</desc>
+<defs><marker id="arrow-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#151515"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#B4451E"/></marker><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#96948C"/></marker></defs>
+<rect x="0" y="0" width="1500" height="1000" rx="0" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="64" y="50" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#B4451E" font-weight="600" text-anchor="start" letter-spacing="2.2">DUSTIN-16 · VISUAL GUIDE</text>
+<text x="1436" y="50" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#96948C" font-weight="600" text-anchor="end" letter-spacing="1.6">DIAGRAM 09 / 10</text>
+<text x="64" y="96" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="33" fill="#151515" font-weight="700" text-anchor="start">Two independent executions, one comparison</text>
+<text x="64" y="127" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6D6C66" font-weight="400" text-anchor="start">The reference model reimplements ISA v0.1 in Python. It shares no logic with the RTL.</text>
+<line x1="64" y1="151" x2="1436" y2="151" stroke="#D9D5CB" stroke-width="1.2"/>
+<line x1="64" y1="946" x2="1436" y2="946" stroke="#D9D5CB" stroke-width="1"/>
+<text x="64" y="972" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="start">DUSTIN-16 · single-cycle RISC · ISA v0.1</text>
+<text x="1436" y="972" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="end">github.com/dustin04x/dustin-16</text>
+<rect x="64" y="230" width="200" height="130" rx="9" fill="#F7E9E2" stroke="#B4451E" stroke-width="1.2"/>
+<text x="84" y="262" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start">Program image</text>
+<text x="84" y="286" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">one assembled</text>
+<text x="84" y="302" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">16-bit hex file</text>
+<text x="84" y="330" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">same input to</text>
+<text x="84" y="346" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.2" fill="#6D6C66" font-weight="400" text-anchor="start">both lanes</text>
+<rect x="330" y="190" width="230" height="90" rx="9" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="350" y="220" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start">RTL CPU</text>
+<text x="350" y="243" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#6D6C66" font-weight="400" text-anchor="start">SystemVerilog, single cycle</text>
+<text x="350" y="260" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.8" fill="#96948C" font-weight="400" text-anchor="start">tb_program +TRACE</text>
+<rect x="620" y="190" width="240" height="90" rx="9" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="640" y="220" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start">Observed trace</text>
+<text x="640" y="243" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#6D6C66" font-weight="400" text-anchor="start">PC, flags, R0-R15</text>
+<text x="640" y="260" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#96948C" font-weight="400" text-anchor="start">after every instruction</text>
+<rect x="330" y="360" width="230" height="90" rx="9" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="350" y="390" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start">Python model</text>
+<text x="350" y="413" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.2" fill="#6D6C66" font-weight="400" text-anchor="start">independent ISA implementation</text>
+<text x="350" y="430" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.2" fill="#96948C" font-weight="400" text-anchor="start">tools/refmodel</text>
+<rect x="620" y="360" width="240" height="90" rx="9" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="640" y="390" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start">Expected trace</text>
+<text x="640" y="413" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#6D6C66" font-weight="400" text-anchor="start">PC, flags, R0-R15</text>
+<text x="640" y="430" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#96948C" font-weight="400" text-anchor="start">after every instruction</text>
+<path d="M 264 280 L 300 280 L 300 235 L 330 235" fill="none" stroke="#B4451E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<path d="M 264 310 L 300 310 L 300 405 L 330 405" fill="none" stroke="#B4451E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<path d="M 560 235 L 620 235" fill="none" stroke="#B4451E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<path d="M 560 405 L 620 405" fill="none" stroke="#B4451E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<rect x="900" y="250" width="300" height="170" rx="9" fill="#FFFFFF" stroke="#151515" stroke-width="1.5"/>
+<text x="920" y="282" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start">Field-by-field compare</text>
+<text x="920" y="308" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#6D6C66" font-weight="400" text-anchor="start">first divergent instruction</text>
+<text x="920" y="324" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#6D6C66" font-weight="400" text-anchor="start">PC · ZNVC · 16 registers</text>
+<text x="920" y="340" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#6D6C66" font-weight="400" text-anchor="start">final memory writes</text>
+<text x="920" y="356" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#6D6C66" font-weight="400" text-anchor="start">halted / illegal / cycles</text>
+<text x="920" y="386" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">reports the exact word</text>
+<text x="920" y="401" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">and differing field</text>
+<path d="M 860 235 L 880 235 L 880 300 L 900 300" fill="none" stroke="#151515" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-ink)"/>
+<path d="M 860 405 L 880 405 L 880 370 L 900 370" fill="none" stroke="#151515" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-ink)"/>
+<rect x="1250" y="270" width="190" height="130" rx="9" fill="#F7E9E2" stroke="#B4451E" stroke-width="1.6"/>
+<text x="1345" y="318" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="26" fill="#B4451E" font-weight="750" text-anchor="middle" letter-spacing="1">PASS</text>
+<text x="1345" y="344" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#6D6C66" font-weight="400" text-anchor="middle">or first mismatch</text>
+<text x="1345" y="362" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#6D6C66" font-weight="400" text-anchor="middle">with instruction</text>
+<path d="M 1200 335 L 1250 335" fill="none" stroke="#151515" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-ink)"/>
+<text x="64" y="478" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="start">If any step differs, the runner stops at that instruction; it does not hide errors in a final-register-only check.</text>
+<rect x="64" y="510" width="620" height="390" rx="9" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="84" y="542" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start">What is checked</text>
+<circle cx="88" cy="570" r="2.6" fill="#B4451E"/>
+<text x="100" y="574" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.2" fill="#343434" font-weight="400" text-anchor="start">PC after every retired instruction</text>
+<circle cx="88" cy="597" r="2.6" fill="#B4451E"/>
+<text x="100" y="601" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.2" fill="#343434" font-weight="400" text-anchor="start">Z, N, C and V flags after every instruction</text>
+<circle cx="88" cy="624" r="2.6" fill="#B4451E"/>
+<text x="100" y="628" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.2" fill="#343434" font-weight="400" text-anchor="start">all 16 registers after every instruction</text>
+<circle cx="88" cy="651" r="2.6" fill="#B4451E"/>
+<text x="100" y="655" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.2" fill="#343434" font-weight="400" text-anchor="start">every data-memory write, in order</text>
+<circle cx="88" cy="678" r="2.6" fill="#B4451E"/>
+<text x="100" y="682" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11.2" fill="#343434" font-weight="400" text-anchor="start">final halted / illegal status and cycle count</text>
+<text x="84" y="736" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="600" text-anchor="start" letter-spacing="1">Failure output (format)</text>
+<rect x="84" y="748" width="580" height="74" rx="8" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="100" y="769" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.8" fill="#343434" font-weight="400" text-anchor="start">first divergence at step 4:</text>
+<text x="100" y="785" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.8" fill="#343434" font-weight="400" text-anchor="start">PC 0007: F450 CALL r5;</text>
+<text x="100" y="801" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.8" fill="#343434" font-weight="400" text-anchor="start">r15 0008 != 0009</text>
+<rect x="720" y="510" width="716" height="390" rx="9" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="740" y="542" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start">Verification gates</text>
+<text x="740" y="563" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.8" fill="#B4451E" font-weight="400" text-anchor="start">latest full regression: every gate passed</text>
+<text x="740" y="592" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">Unit testbenches</text>
+<text x="900" y="592" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.6" fill="#6D6C66" font-weight="400" text-anchor="start">adder 512 · 16-bit 1012 · ALU 6031 · regfile 4056</text>
+<text x="740" y="622" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">Control path</text>
+<text x="900" y="622" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.6" fill="#6D6C66" font-weight="400" text-anchor="start">decoder 528 · immediate 526 · branch 528 · control 20</text>
+<text x="740" y="652" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">PC and fetch</text>
+<text x="900" y="652" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.6" fill="#6D6C66" font-weight="400" text-anchor="start">PC 209 · incrementer 507 · next-PC 515 · fetch 515</text>
+<text x="740" y="682" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">Memory subsystem</text>
+<text x="900" y="682" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.6" fill="#6D6C66" font-weight="400" text-anchor="start">13 checks: image, latency, writes, reset, read-enable</text>
+<text x="740" y="712" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">Directed programs</text>
+<text x="900" y="712" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.6" fill="#6D6C66" font-weight="400" text-anchor="start">18 images matched against the Python model</text>
+<text x="740" y="742" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">Random programs</text>
+<text x="900" y="742" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.6" fill="#6D6C66" font-weight="400" text-anchor="start">50 seeded programs matched against the model</text>
+<text x="740" y="772" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">Assembler</text>
+<text x="900" y="772" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.6" fill="#6D6C66" font-weight="400" text-anchor="start">16 unit + 7 CLI integration tests</text>
+<text x="740" y="802" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">Model and ISA</text>
+<text x="900" y="802" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.6" fill="#6D6C66" font-weight="400" text-anchor="start">23 model unit tests · 96 ISA consistency checks</text>
+<text x="740" y="832" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#151515" font-weight="600" text-anchor="start">Static gates</text>
+<text x="900" y="832" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.6" fill="#6D6C66" font-weight="400" text-anchor="start">lint: Icarus, Yosys, py_compile, clippy; synth: Yosys check</text>
+</svg>

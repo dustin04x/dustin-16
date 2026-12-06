@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="627" viewBox="0 0 1200 627" role="img" aria-labelledby="title desc">
+<title id="title">Building a CPU from scratch</title>
+<desc id="desc">The engineering layers of DUSTIN-16: instruction set, RTL modules, CPU integration, assembler and verification.</desc>
+<defs><marker id="arrow-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#151515"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#B4451E"/></marker><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#96948C"/></marker></defs>
+<rect x="0" y="0" width="1200" height="627" rx="0" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="64" y="76" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#B4451E" font-weight="650" text-anchor="start" letter-spacing="2.2">DUSTIN-16  ·  ENGINEERING</text>
+<text x="64" y="130" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="40" fill="#151515" font-weight="750" text-anchor="start">Building a CPU</text>
+<text x="64" y="174" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="40" fill="#151515" font-weight="750" text-anchor="start">from scratch</text>
+<text x="64" y="208" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" fill="#6D6C66" font-weight="400" text-anchor="start">Five layers, each independently inspectable and testable.</text>
+<rect x="64" y="238" width="1072" height="60" rx="7" fill="#FFFFFF" stroke="#B4451E" stroke-width="1.2"/>
+<circle cx="90" cy="268" r="12" fill="#B4451E"/>
+<text x="90" y="273" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">01</text>
+<text x="116" y="264" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#151515" font-weight="650" text-anchor="start">Instruction set</text>
+<text x="300" y="264" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">24 instructions · 16-bit words · R/I/I'/M/B/S formats</text>
+<text x="1020" y="264" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9" fill="#96948C" font-weight="400" text-anchor="end">ISA.md</text>
+<rect x="64" y="306" width="1072" height="60" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<circle cx="90" cy="336" r="12" fill="#151515"/>
+<text x="90" y="341" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">02</text>
+<text x="116" y="332" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#151515" font-weight="650" text-anchor="start">RTL modules</text>
+<text x="300" y="332" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">ALU · register file · decoder · PC · branch · memories</text>
+<text x="1020" y="332" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9" fill="#96948C" font-weight="400" text-anchor="end">rtl/</text>
+<rect x="64" y="374" width="1072" height="60" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<circle cx="90" cy="404" r="12" fill="#151515"/>
+<text x="90" y="409" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">03</text>
+<text x="116" y="400" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#151515" font-weight="650" text-anchor="start">CPU integration</text>
+<text x="300" y="400" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">single-cycle datapath with flags and halt control</text>
+<text x="1020" y="400" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9" fill="#96948C" font-weight="400" text-anchor="end">dustin16_cpu.sv</text>
+<rect x="64" y="442" width="1072" height="60" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<circle cx="90" cy="472" r="12" fill="#151515"/>
+<text x="90" y="477" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">04</text>
+<text x="116" y="468" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#151515" font-weight="650" text-anchor="start">Assembler</text>
+<text x="300" y="468" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">Rust parser · two-pass labels · 16-bit encoder · hex image</text>
+<text x="1020" y="468" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9" fill="#96948C" font-weight="400" text-anchor="end">dustin16-as</text>
+<rect x="64" y="510" width="1072" height="60" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<circle cx="90" cy="540" r="12" fill="#151515"/>
+<text x="90" y="545" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">05</text>
+<text x="116" y="536" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#151515" font-weight="650" text-anchor="start">Verification</text>
+<text x="300" y="536" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">18 directed + 50 random programs vs a Python model</text>
+<text x="1020" y="536" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9" fill="#96948C" font-weight="400" text-anchor="end">tests/</text>
+<text x="64" y="592" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="start">ISA v0.1  ·  single-cycle  ·  no pipeline yet</text>
+<text x="1136" y="592" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#96948C" font-weight="400" text-anchor="end">github.com/dustin04x/dustin-16</text>
+</svg>

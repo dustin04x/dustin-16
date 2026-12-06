@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="880" viewBox="0 0 1400 880" role="img" aria-labelledby="title desc">
+<title id="title">The DUSTIN-16 register file</title>
+<desc id="desc">Sixteen 16-bit general-purpose registers, R0 through R15, with two asynchronous read ports and one synchronous write port. R0 is writable; R14 is used as SP and R15 as the link register.</desc>
+<defs><marker id="arrow-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#151515"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#B4451E"/></marker><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#96948C"/></marker></defs>
+<rect x="0" y="0" width="1400" height="880" rx="0" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="64" y="50" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#B4451E" font-weight="600" text-anchor="start" letter-spacing="2.2">DUSTIN-16 · VISUAL GUIDE</text>
+<text x="1336" y="50" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#96948C" font-weight="600" text-anchor="end" letter-spacing="1.6">DIAGRAM 03 / 10</text>
+<text x="64" y="96" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="33" fill="#151515" font-weight="700" text-anchor="start">Sixteen registers, two reads, one write</text>
+<text x="64" y="127" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#6D6C66" font-weight="400" text-anchor="start">All general-purpose, all writable. R14 is the SP convention; R15 is the link register used by CALL and RET.</text>
+<line x1="64" y1="151" x2="1336" y2="151" stroke="#D9D5CB" stroke-width="1.2"/>
+<line x1="64" y1="826" x2="1336" y2="826" stroke="#D9D5CB" stroke-width="1"/>
+<text x="64" y="852" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="start">DUSTIN-16 · single-cycle RISC · ISA v0.1</text>
+<text x="1336" y="852" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="end">github.com/dustin04x/dustin-16</text>
+<rect x="80" y="195" width="470" height="555" rx="12" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="104" y="226" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Register bank</text>
+<text x="104" y="245" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="start">16 × 16 bits · reset to zero</text>
+<rect x="102" y="270" width="96" height="92" rx="7" fill="#F7E9E2" stroke="#B4451E" stroke-width="1.6"/>
+<text x="150" y="303" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R0</text>
+<text x="150" y="323" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="150" y="342" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general · writable</text>
+<rect x="212" y="270" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="260" y="303" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R1</text>
+<text x="260" y="323" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="260" y="342" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="322" y="270" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="370" y="303" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R2</text>
+<text x="370" y="323" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="370" y="342" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="432" y="270" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="480" y="303" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R3</text>
+<text x="480" y="323" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="480" y="342" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="102" y="382" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="150" y="415" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R4</text>
+<text x="150" y="435" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="150" y="454" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="212" y="382" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="260" y="415" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R5</text>
+<text x="260" y="435" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="260" y="454" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="322" y="382" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="370" y="415" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R6</text>
+<text x="370" y="435" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="370" y="454" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="432" y="382" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="480" y="415" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R7</text>
+<text x="480" y="435" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="480" y="454" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="102" y="494" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="150" y="527" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R8</text>
+<text x="150" y="547" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="150" y="566" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="212" y="494" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="260" y="527" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R9</text>
+<text x="260" y="547" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="260" y="566" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="322" y="494" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="370" y="527" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R10</text>
+<text x="370" y="547" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="370" y="566" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="432" y="494" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="480" y="527" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R11</text>
+<text x="480" y="547" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="480" y="566" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="102" y="606" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="150" y="639" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R12</text>
+<text x="150" y="659" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="150" y="678" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="212" y="606" width="96" height="92" rx="7" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="260" y="639" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R13</text>
+<text x="260" y="659" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="260" y="678" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">general-purpose</text>
+<rect x="322" y="606" width="96" height="92" rx="7" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="370" y="639" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R14</text>
+<text x="370" y="659" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="370" y="678" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">SP · stack pointer</text>
+<rect x="432" y="606" width="96" height="92" rx="7" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="480" y="639" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="17" fill="#151515" font-weight="700" text-anchor="middle">R15</text>
+<text x="480" y="659" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="middle">16-bit</text>
+<text x="480" y="678" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="8.6" fill="#6D6C66" font-weight="400" text-anchor="middle">LR · link register</text>
+<text x="104" y="730" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.8" fill="#6D6C66" font-weight="400" text-anchor="start">R0 is a normal writable register: there is no hardwired zero.</text>
+<text x="620" y="205" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="13" fill="#151515" font-weight="650" text-anchor="start" letter-spacing="0.3">One instruction, two reads, one write</text>
+<text x="620" y="225" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#B4451E" font-weight="400" text-anchor="start">ADD R3, R1, R2  ·  encoded as 0x2312</text>
+<rect x="620" y="255" width="330" height="82" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="636" y="281" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Read port A  ·  rs1 = R1</text>
+<text x="636" y="302" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">Returns the value in R1.</text>
+<rect x="620" y="357" width="330" height="82" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="636" y="383" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Read port B  ·  rs2 = R2</text>
+<text x="636" y="404" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">Returns the value in R2.</text>
+<text x="934" y="287" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#B4451E" font-weight="650" text-anchor="end">0005</text>
+<text x="934" y="389" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12" fill="#B4451E" font-weight="650" text-anchor="end">0003</text>
+<rect x="1010" y="300" width="300" height="120" rx="10" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="1026" y="326" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">ALU  ·  ADD</text>
+<text x="1026" y="347" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">5 + 3 = 8</text>
+<text x="1026" y="364" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">result 0x0008</text>
+<text x="1026" y="400" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="9.5" fill="#6D6C66" font-weight="400" text-anchor="start">flags  Z=0  N=0  C=0  V=0</text>
+<path d="M 950 296 L 1010 330" fill="none" stroke="#B4451E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<rect x="968.98125" y="292.5" width="18.0375" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="978" y="303" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#B4451E" font-weight="600" text-anchor="middle">5</text>
+<path d="M 950 398 L 1010 370" fill="none" stroke="#B4451E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<rect x="968.98125" y="384.5" width="18.0375" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="978" y="395" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#B4451E" font-weight="600" text-anchor="middle">3</text>
+<rect x="1010" y="470" width="300" height="100" rx="10" fill="#F7E9E2" stroke="#B4451E" stroke-width="1.5"/>
+<text x="1026" y="496" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="15" fill="#151515" font-weight="650" text-anchor="start">Write port  ·  rd = R3</text>
+<text x="1026" y="517" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12" fill="#6D6C66" font-weight="400" text-anchor="start">R3 ← 8 at the next rising edge.</text>
+<path d="M 1160 420 L 1160 470" fill="none" stroke="#B4451E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<rect x="1168.98125" y="438.5" width="18.0375" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="1178" y="449" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#B4451E" font-weight="600" text-anchor="middle">8</text>
+<path d="M 1010 520 L 580 520 L 580 610 L 550 610" fill="none" stroke="#B4451E" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrow-accent)"/>
+<rect x="657.775" y="498.5" width="84.44999999999999" height="17.5" rx="3" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
+<text x="700" y="509" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#B4451E" font-weight="600" text-anchor="middle">write R3 = 8</text>
+<rect x="620" y="600" width="330" height="150" rx="8" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="636" y="626" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="600" text-anchor="start" letter-spacing="1.2">Before</text>
+<text x="790" y="626" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#B4451E" font-weight="600" text-anchor="start" letter-spacing="1.2">After</text>
+<text x="636" y="650" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="600" text-anchor="start">R1</text>
+<text x="684" y="650" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#6D6C66" font-weight="400" text-anchor="start">5</text>
+<text x="790" y="650" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#B4451E" font-weight="650" text-anchor="start">5</text>
+<text x="636" y="677" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="600" text-anchor="start">R2</text>
+<text x="684" y="677" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#6D6C66" font-weight="400" text-anchor="start">3</text>
+<text x="790" y="677" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#B4451E" font-weight="650" text-anchor="start">3</text>
+<text x="636" y="704" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#151515" font-weight="600" text-anchor="start">R3</text>
+<text x="684" y="704" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#6D6C66" font-weight="400" text-anchor="start">0</text>
+<text x="790" y="704" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="12.5" fill="#B4451E" font-weight="650" text-anchor="start">8</text>
+<text x="636" y="735" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#96948C" font-weight="400" text-anchor="start">R0 and R14–R15 are unchanged.</text>
+<rect x="80" y="780" width="1230" height="42" rx="8" fill="#F7F5EF" stroke="#D9D5CB" stroke-width="1.2"/>
+<text x="100" y="806" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#6D6C66" font-weight="400" text-anchor="start">Two asynchronous read ports mean both operands are available in the same cycle. The single write port commits at the rising clock edge.</text>
+</svg>
