@@ -4,6 +4,10 @@
 
 SystemVerilog RTL · its own ISA · a Rust assembler · an independent Python reference model
 
+[![CI](https://github.com/dustin04x/dustin-16/actions/workflows/ci.yml/badge.svg)](https://github.com/dustin04x/dustin-16/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/release-v1.0.0-blue.svg)](CHANGELOG.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 <p align="center">
   <img src="docs/diagrams/01-architecture-overview.svg" alt="DUSTIN-16 architecture: program counter and instruction memory feed an instruction decoder and control unit; the register file and ALU form the datapath; data memory and status flags connect to a branch unit." width="100%">
 </p>
@@ -12,9 +16,11 @@ SystemVerilog RTL · its own ISA · a Rust assembler · an independent Python re
 
 <p align="center"><sub>All diagrams are vector SVGs. Open any of them from the <a href="#teaching-diagrams">teaching diagrams table</a> for full resolution.</sub></p>
 
-`Single-cycle` · `16-bit` · `24 instructions` · `16 registers` · `65,536 words per memory` · `ISA v0.1`
+<p align="center"><sub>Verified release v1.0.0 — <a href="CHANGELOG.md">changelog</a> · <a href="CONTRIBUTING.md">contributing</a> · <a href="LICENSE">MIT license</a></sub></p>
 
-[How it works](#how-the-cpu-works) · [Instruction set](#the-instruction-set) · [Examples](#three-programs-traced) · [Verification](#how-we-know-it-works) · [Build it](#build-and-run-it) · [Docs](#documentation)
+`v1.0.0` · `Single-cycle` · `16-bit` · `24 instructions` · `16 registers` · `65,536 words per memory` · `ISA v0.1`
+
+[How it works](#how-the-cpu-works) · [Instruction set](#the-instruction-set) · [Examples](#three-programs-traced) · [Verification](#how-we-know-it-works) · [Build it](#build-and-run-it) · [Docs](#documentation) · [License](#license)
 
 ---
 
@@ -40,7 +46,7 @@ on both and compares the complete architectural state after every instruction.
 | **Execution** | Single-cycle, non-pipelined. One instruction retires per clock. |
 | **Flags** | Z (zero), N (negative), C (carry / no-borrow), V (signed overflow) |
 | **Control flow** | Nine branch conditions, `JMP_R`, `CALL`, `RET` |
-| **Status** | Implemented and verified end-to-end. The five-stage pipeline is planned, not implemented. |
+| **Status** | v1.0.0 — implemented and verified end-to-end. The five-stage pipeline is planned, not implemented. |
 
 > **Accuracy note.** Everything in this README describes the RTL in `rtl/` at
 > ISA v0.1. The pipeline in Diagram 10 is explicitly a future direction; no
@@ -409,6 +415,7 @@ here, and no performance improvement is claimed without a measurement.
 │   ├── refmodel/                # independent Python ISA model
 │   ├── runner/                  # RTL-vs-model runner and random suite
 │   └── diagrams/                # deterministic SVG generator for this README
+├── .github/workflows/ci.yml     # test-all, lint and synth on every pull request
 ├── docs/
 │   ├── ISA.md                   # authoritative ISA v0.1
 │   ├── cpu-architecture.md
@@ -419,6 +426,9 @@ here, and no performance improvement is claimed without a measurement.
 │   ├── diagrams/                # 10 teaching diagrams (SVG)
 │   └── social/                  # LinkedIn-ready posters (PNG + SVG)
 ├── scripts/                     # ISA validator, waveform renderer
+├── CHANGELOG.md                 # release history
+├── CONTRIBUTING.md              # how to build, test and submit changes
+├── LICENSE                      # MIT
 ├── Makefile
 └── build/                       # generated output (gitignored)
 ```
@@ -472,6 +482,8 @@ waveforms and GTKWave commands are in
 | [`docs/assembler.md`](docs/assembler.md) | Assembly syntax, labels, outputs, errors |
 | [`docs/verification.md`](docs/verification.md) | Reference model, runner, suites, limitations |
 | [`docs/implementation-notes.md`](docs/implementation-notes.md) | Adder hierarchy, ALU, register file, control path, waveforms, raw commands |
+| [`CHANGELOG.md`](CHANGELOG.md) | What shipped in v1.0.0 and what is not implemented |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Toolchain, the three gates, test conventions, commit style |
 
 ### Teaching diagrams
 
@@ -510,4 +522,29 @@ simulation/FPGA-flow feature; the generic synthesized core has no ROM init.
 
 ---
 
-<p align="center"><sub>DUSTIN-16 · ISA v0.1 · built from scratch, one verified block at a time</sub></p>
+## Contributing
+
+Issues and pull requests are welcome. Every change is expected to keep the RTL,
+the Python reference model, the assembler and the documentation in agreement,
+and to pass the same three gates CI runs:
+
+```sh
+make test-all   # full regression
+make lint       # elaboration, Yosys front end, Python, Clippy
+make synth      # synthesis check of the CPU core
+```
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for prerequisites, test conventions and
+the rule that generated diagrams are edited in the generator, never by hand.
+
+---
+
+## License
+
+DUSTIN-16 is released under the [MIT License](LICENSE). You may use, modify and
+redistribute the RTL, assembler, tooling and documentation, with the copyright
+notice retained.
+
+---
+
+<p align="center"><sub>DUSTIN-16 · v1.0.0 · ISA v0.1 · built from scratch, one verified block at a time</sub></p>
