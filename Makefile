@@ -161,6 +161,62 @@ diagram-regfile:
 	mkdir -p docs/images
 	$(DOT) -Tsvg $(ARCH_REGFILE_DOT) -o $(ARCH_REGFILE_SVG)
 
+# ---- Control unit targets --------------------------------------------------
+
+RTL_CONTROL  = rtl/control/instruction_decoder.sv rtl/control/immediate_generator.sv \
+               rtl/control/branch_unit.sv rtl/control/control_unit.sv
+
+# Instruction decoder.
+SIM_OUT_DECODER    = $(BUILD)/instruction_decoder.out
+TB_DECODER         = sim/tb_instruction_decoder.sv
+
+sim-decoder:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_DECODER) $(RTL_CONTROL) $(TB_DECODER)
+	$(VVP) $(SIM_OUT_DECODER)
+
+test-decoder: sim-decoder
+	@echo "Verification complete: instruction decoder test finished."
+
+# Immediate generator.
+SIM_OUT_IMMEDIATE    = $(BUILD)/immediate_generator.out
+TB_IMMEDIATE         = sim/tb_immediate_generator.sv
+
+sim-immediate:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_IMMEDIATE) $(RTL_CONTROL) $(TB_IMMEDIATE)
+	$(VVP) $(SIM_OUT_IMMEDIATE)
+
+test-immediate: sim-immediate
+	@echo "Verification complete: immediate generator test finished."
+
+# Branch unit.
+SIM_OUT_BRANCH    = $(BUILD)/branch_unit.out
+TB_BRANCH         = sim/tb_branch_unit.sv
+
+sim-branch:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_BRANCH) $(RTL_CONTROL) $(TB_BRANCH)
+	$(VVP) $(SIM_OUT_BRANCH)
+
+test-branch: sim-branch
+	@echo "Verification complete: branch unit test finished."
+
+# Control unit.
+SIM_OUT_CONTROL    = $(BUILD)/control_unit.out
+TB_CONTROL         = sim/tb_control_unit.sv
+
+sim-control:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_CONTROL) $(RTL_CONTROL) $(TB_CONTROL)
+	$(VVP) $(SIM_OUT_CONTROL)
+
+test-control: sim-control
+	@echo "Verification complete: control unit test finished."
+
+# Run all control unit tests together.
+test-control-all: test-decoder test-immediate test-branch test-control
+
 # Validate the ISA specification (no duplicate opcodes, no overlapping fields,
 # example encodings round-trip, ALU mappings valid).
 validate-isa:
@@ -197,4 +253,4 @@ images: diagram-adder4 sim-adder4 diagram-regfile diagram-isa
 
 # Mark every target above as "phony" so make always runs them, even if a
 # file or directory happens to share the same name.
-.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile validate-isa diagram-isa
+.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile sim-decoder test-decoder sim-immediate test-immediate sim-branch test-branch sim-control test-control test-control-all validate-isa diagram-isa

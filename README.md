@@ -8,7 +8,7 @@ A custom 16-bit CPU built from the ground up for learning digital hardware desig
 
 DUSTIN-16 is an educational project that constructs a 16-bit CPU entirely from scratch using SystemVerilog. The goal is to learn digital hardware design by implementing every component — starting with basic arithmetic units and progressing through the ALU, register file, instruction decode, control logic, and memory interface. No third-party IP cores or pre-built CPU frameworks are used; every module is written and verified by hand.
 
-This repository currently contains verified arithmetic building blocks: a 4-bit ripple-carry adder, a 16-bit ripple-carry adder built hierarchically from four 4-bit blocks, a 16-bit ALU (ADD/SUB/AND/OR/XOR/NOT) that reuses the 16-bit adder, and a 16×16-bit register file with dual-read/single-write ports. An ISA v0.1 specification (`docs/ISA.md`) defines the machine-code encoding, register conventions, memory model, program counter semantics, and flag behavior — ready for the instruction decoder and control unit in the next milestone.
+This repository currently contains verified arithmetic building blocks: a 4-bit ripple-carry adder, a 16-bit ripple-carry adder built hierarchically from four 4-bit blocks, a 16-bit ALU (ADD/SUB/AND/OR/XOR/NOT) that reuses the 16-bit adder, a 16×16-bit register file with dual-read/single-write ports, and the control path: instruction decoder (`dustin16_instruction_decoder`), immediate generator (`dustin16_immediate_generator`), branch unit (`dustin16_branch_unit`), and control unit (`dustin16_control_unit`). An ISA v0.1 specification (`docs/ISA.md`) defines the machine-code encoding, register conventions, memory model, program counter semantics, and flag behavior.
 
 ---
 
@@ -16,8 +16,8 @@ This repository currently contains verified arithmetic building blocks: a 4-bit 
 
 | Category      | Items                                                                                           |
 |---------------|--------------------------------------------------------------------------------------------------|
-| **Implemented** | `dustin16_full_adder` (1-bit full adder, `rtl/alu/full_adder.sv`)<br>`dustin16_adder_4bit` (4-bit ripple-carry adder, `rtl/alu/adder_4bit.sv`, internal `carry[2:0]`, `carry_in` at bit 0, `carry_out` from bit 3)<br>`dustin16_adder_16bit` (16-bit ripple-carry adder, `rtl/alu/adder_16bit.sv`, four `dustin16_adder_4bit` blocks chained via `carry[3:0]`)<br>`dustin16_alu_16bit` (16-bit ALU, `rtl/alu/alu_16bit.sv`, ADD/SUB/AND/OR/XOR/NOT via one `dustin16_adder_16bit` + logical units)<br>`dustin16_register_file` (16×16-bit register file, `rtl/registers/register_file_16bit.sv`, sync active-high reset, `write_enable`, dual async read ports, reg 0 writable)<br>Self-checking testbenches (`sim/tb_full_adder.sv`, `sim/tb_adder_4bit.sv`, `sim/tb_adder_16bit.sv`, `sim/tb_alu_16bit.sv`, `sim/tb_register_file_16bit.sv`)<br>VCD waveform outputs (`build/adder_4bit.vcd`, `build/adder_16bit.vcd`, `build/alu_16bit.vcd`, `build/register_file_16bit.vcd`)<br>Architectural block diagrams, ripple-carry flow diagram, ALU block diagram, register file block diagram, Yosys gate-level schematics, static timing diagram SVG |
-| **Planned**   | Instruction decode & control unit<br>Program counter, branch logic<br>Memory interface<br>Full CPU integration & system-level testbench |
+| **Implemented** | `dustin16_full_adder` (1-bit full adder, `rtl/alu/full_adder.sv`)<br>`dustin16_adder_4bit` (4-bit ripple-carry adder, `rtl/alu/adder_4bit.sv`, internal `carry[2:0]`, `carry_in` at bit 0, `carry_out` from bit 3)<br>`dustin16_adder_16bit` (16-bit ripple-carry adder, `rtl/alu/adder_16bit.sv`, four `dustin16_adder_4bit` blocks chained via `carry[3:0]`)<br>`dustin16_alu_16bit` (16-bit ALU, `rtl/alu/alu_16bit.sv`, ADD/SUB/AND/OR/XOR/NOT via one `dustin16_adder_16bit` + logical units)<br>`dustin16_register_file` (16×16-bit register file, `rtl/registers/register_file_16bit.sv`, sync active-high reset, `write_enable`, dual async read ports, reg 0 writable)<br>`dustin16_instruction_decoder` (opcode/field/classification decode, `rtl/control/instruction_decoder.sv`)<br>`dustin16_immediate_generator` (4-way immediate sign/zero extension, `rtl/control/immediate_generator.sv`)<br>`dustin16_branch_unit` (9 branch conditions + reserved detection, `rtl/control/branch_unit.sv`)<br>`dustin16_control_unit` (control signals, PC mux, link write, halt, `rtl/control/control_unit.sv`)<br>Self-checking testbenches (`sim/tb_full_adder.sv`, `sim/tb_adder_4bit.sv`, `sim/tb_adder_16bit.sv`, `sim/tb_alu_16bit.sv`, `sim/tb_register_file_16bit.sv`, `sim/tb_instruction_decoder.sv`, `sim/tb_immediate_generator.sv`, `sim/tb_branch_unit.sv`, `sim/tb_control_unit.sv`)<br>VCD waveform outputs (`build/adder_4bit.vcd`, `build/adder_16bit.vcd`, `build/alu_16bit.vcd`, `build/register_file_16bit.vcd`, `build/instruction_decoder.vcd`, `build/immediate_generator.vcd`, `build/branch_unit.vcd`, `build/control_unit.vcd`)<br>Architectural block diagrams, ripple-carry flow diagram, ALU block diagram, register file block diagram, ISA diagrams (instruction formats, opcode map, register map, memory addressing, flags/conditions, execution flow, datapath), Yosys gate-level schematics, static timing diagram SVG |
+| **Planned**   | Program counter & sequential fetch<br>Memory interface<br>Full CPU integration & system-level testbench |
 
 > **Note:** The 4-bit adder is a *building block*, not the completed CPU. No CPU-level features (registers, instruction set, control flow) exist yet.
 
@@ -260,7 +260,71 @@ The VCD (`build/register_file_16bit.vcd`) records all inputs, outputs, and the i
 
 ---
 
-## Instruction Set Architecture (ISA) v0.1
+## Control Path: Decoder, Immediate Generator, Branch Unit, Control Unit
+
+The control path (`rtl/control/`) decodes instructions and generates all control signals for the CPU datapath.
+
+### Instruction Decoder (`dustin16_instruction_decoder`)
+
+Decodes the 16-bit instruction word into:
+- **Primary opcode** (`[15:12]`) and all operand fields (rd, rs1, rs2, imm4, imm8, base, offset4, cond, offset8, subop)
+- **Format classification**: R, I, I′, M, B, S
+- **Instruction class**: ALU, memory, branch, control
+- **Individual decodes**: ADD, SUB, AND, OR, XOR, NOT, ADDI, MOVI, LOAD, STORE, NOP, HALT, RET, JMP_R, CALL
+- **Error detection**: illegal opcodes (0xA, 0xB), reserved branch conditions (1001–1111), reserved SPECIAL sub-ops (0101–1111)
+
+### Immediate Generator (`dustin16_immediate_generator`)
+
+4-way immediate extension selected by a 2-bit `sel`:
+- `00`: imm4 sign-extended to 16 bits (ADDI)
+- `01`: imm8 zero-extended to 16 bits (MOVI)
+- `10`: offset4 sign-extended to 16 bits (LOAD/STORE address)
+- `11`: offset8 sign-extended to 16 bits (branch PC-relative)
+
+### Branch Unit (`dustin16_branch_unit`)
+
+Evaluates 9 branch conditions (BEQ, BNE, BMI, BPL, BCS, BCC, BVS, BVC, JMP) from the Z, N, C, V flags. Reserved conditions (1001–1111) are never taken and flagged as invalid.
+
+### Control Unit (`dustin16_control_unit`)
+
+Generates all datapath control signals from decoded instruction fields:
+- Register write enable, address, and data mux (ALU result / immediate / memory / PC+1)
+- ALU operation and operand-B select (register vs. immediate)
+- Flag update enable
+- Memory read/write enables
+- PC next select (sequential / branch / jump / return)
+- Link write enable (CALL writes PC+1 to R15)
+- Halt and illegal-instruction outputs
+
+All control signals have deterministic defaults (inactive) when no valid instruction is recognized.
+
+![ISA datapath relationship](docs/images/isa-datapath.svg)
+
+*How the ISA maps onto the existing hardware: instruction register → control unit → register file / ALU / PC / (future) data memory. Status flags flow from the ALU back to the control unit for branch decisions.*
+
+### Verification
+
+All four control-path modules are verified with self-checking testbenches:
+
+| Module | Tests | Passed | Failed |
+|--------|-------|--------|--------|
+| `dustin16_instruction_decoder` | 528 | 528 | 0 |
+| `dustin16_immediate_generator` | 526 | 526 | 0 |
+| `dustin16_branch_unit` | 528 | 528 | 0 |
+| `dustin16_control_unit` | 20 | 20 | 0 |
+
+```
+---------------------------------------------
+Total control-path tests: 1602
+Total failed: 0
+---------------------------------------------
+```
+
+The decoder testbench checks all 16 opcodes, field extraction, format/classification consistency, reserved opcode/branch/subop detection, plus 500 deterministic pseudo-random consistency tests. The immediate generator tests all four sign/zero-extension modes with boundary values (−8..+7, 0..255, −128..+127) plus 500 random cases. The branch unit tests all 9 valid conditions plus all 7 reserved conditions across all flag combinations, plus 500 random cases. The control unit tests all 16 instruction types (NOP, HALT, ADD, SUB, AND, OR, XOR, NOT, ADDI, MOVI, LOAD, STORE, CALL, RET, JMP_R, branch taken/not-taken) plus illegal opcode, register 0 and register 15 destinations.
+
+The VCD files (`build/instruction_decoder.vcd`, `build/immediate_generator.vcd`, `build/branch_unit.vcd`, `build/control_unit.vcd`) record all inputs, outputs, and internal signals for interactive GTKWave inspection.
+
+---
 
 DUSTIN-16 now has a formal instruction set specification in `docs/ISA.md`. The ISA is designed to be implementable using only the existing verified hardware — the 16-bit ALU and the 16×16-bit register file — with no RTL changes required.
 
@@ -469,12 +533,21 @@ Directed targets cover reset clearing all registers, single/double writes, simul
 │   │   └── alu_16bit.sv      # 16-bit ALU (dustin16_alu_16bit)
 │   └── registers/
 │       └── register_file_16bit.sv  # 16x16-bit register file (dustin16_register_file)
+│   └── control/
+│       ├── instruction_decoder.sv  # opcode/field/classification decode (dustin16_instruction_decoder)
+│       ├── immediate_generator.sv  # 4-way immediate extension (dustin16_immediate_generator)
+│       ├── branch_unit.sv          # 9 branch conditions (dustin16_branch_unit)
+│       └── control_unit.sv         # control signals, PC mux, link write (dustin16_control_unit)
 ├── sim/
 │   ├── tb_full_adder.sv      # 1-bit full adder testbench (8 manual cases)
 │   ├── tb_adder_4bit.sv      # 512-case exhaustive testbench
 │   ├── tb_adder_16bit.sv     # 1012-case directed + random testbench
 │   ├── tb_alu_16bit.sv       # 6031-case directed + per-op random testbench
-│   └── tb_register_file_16bit.sv   # 4056-case directed + random testbench
+│   ├── tb_register_file_16bit.sv   # 4056-case directed + random testbench
+│   ├── tb_instruction_decoder.sv   # 528-case decoder testbench
+│   ├── tb_immediate_generator.sv   # 526-case immediate generator testbench
+│   ├── tb_branch_unit.sv     # 528-case branch unit testbench
+│   └── tb_control_unit.sv    # 20-case control unit testbench
 ├── scripts/
 │   ├── vcd_waveform.py       # Renders static SVG timing diagram from VCD
 │   └── validate_isa.py       # Validates ISA spec consistency (no duplicate opcodes, etc.)
@@ -517,6 +590,14 @@ Directed targets cover reset clearing all registers, single/double writes, simul
     ├── alu_16bit.vcd         # Waveform dump (ALU)
     ├── register_file_16bit.out       # Compiled simulation binary (register file)
     ├── register_file_16bit.vcd       # Waveform dump (register file)
+    ├── instruction_decoder.out       # Compiled simulation binary (decoder)
+    ├── instruction_decoder.vcd       # Waveform dump (decoder)
+    ├── immediate_generator.out       # Compiled simulation binary (immediate generator)
+    ├── immediate_generator.vcd       # Waveform dump (immediate generator)
+    ├── branch_unit.out               # Compiled simulation binary (branch unit)
+    ├── branch_unit.vcd               # Waveform dump (branch unit)
+    ├── control_unit.out              # Compiled simulation binary (control unit)
+    ├── control_unit.vcd              # Waveform dump (control unit)
     ├── adder_4bit_block.svg  # Architectural diagram (from adder_4bit_block.dot)
     ├── adder_4bit_block.pdf
     └── adder_4bit_synth.svg  # Yosys gate-level schematic
@@ -574,6 +655,17 @@ make sim-regfile    # just compile and simulate the register file
 make wave-regfile   # run register file sim and open GTKWave
 make diagram-regfile # regenerate register file architecture SVG
 make diagram-isa     # regenerate all ISA diagrams (opcode map, register map, formats, flags, memory, flow, datapath)
+
+# ---- Control path ----
+make test-control-all   # run all 4 control-path testbenches (1602 tests)
+make test-decoder       # instruction decoder (528 tests)
+make test-immediate     # immediate generator (526 tests)
+make test-branch        # branch unit (528 tests)
+make test-control       # control unit (20 tests)
+make sim-decoder        # just compile and simulate the decoder
+make sim-immediate      # just compile and simulate the immediate generator
+make sim-branch         # just compile and simulate the branch unit
+make sim-control        # just compile and simulate the control unit
 
 # ---- ISA validation ----
 make validate-isa   # validate ISA spec consistency (no duplicate opcodes, etc.)
@@ -641,6 +733,19 @@ dot -Tsvg docs/images/isa-register-map.dot -o docs/images/isa-register-map.svg
 dot -Tsvg docs/images/isa-memory-addressing.dot -o docs/images/isa-memory-addressing.svg
 dot -Tsvg docs/images/isa-flags-conditions.dot -o docs/images/isa-flags-conditions.svg
 dot -Tsvg docs/images/isa-datapath.dot -o docs/images/isa-datapath.svg
+
+# ---- Control path ----
+iverilog -g2012 -o build/instruction_decoder.out rtl/control/instruction_decoder.sv rtl/control/immediate_generator.sv rtl/control/branch_unit.sv rtl/control/control_unit.sv sim/tb_instruction_decoder.sv
+vvp build/instruction_decoder.out
+
+iverilog -g2012 -o build/immediate_generator.out rtl/control/instruction_decoder.sv rtl/control/immediate_generator.sv rtl/control/branch_unit.sv rtl/control/control_unit.sv sim/tb_immediate_generator.sv
+vvp build/immediate_generator.out
+
+iverilog -g2012 -o build/branch_unit.out rtl/control/instruction_decoder.sv rtl/control/immediate_generator.sv rtl/control/branch_unit.sv rtl/control/control_unit.sv sim/tb_branch_unit.sv
+vvp build/branch_unit.out
+
+iverilog -g2012 -o build/control_unit.out rtl/control/instruction_decoder.sv rtl/control/immediate_generator.sv rtl/control/branch_unit.sv rtl/control/control_unit.sv sim/tb_control_unit.sv
+vvp build/control_unit.out
 ```
 
 ---
@@ -650,14 +755,13 @@ dot -Tsvg docs/images/isa-datapath.dot -o docs/images/isa-datapath.svg
 ### Limitations
 
 - **Ripple-carry propagation delay grows with bit width.** Each stage waits for the carry from the stage to its right. Worst-case delay is proportional to the number of bits (4 stages here; 64 stages would be 16× slower). Carry-lookahead and other parallel-prefix schemes address this but are not yet implemented.
-- **No CPU yet.** The ALU, register file, and ISA v0.1 are verified standalone specifications/blocks, but no instruction decoder, program counter, control logic, memory interface, or CPU integration exists yet.
+- **No CPU yet.** The ALU, register file, control path, and ISA v0.1 are verified standalone blocks, but no program counter, sequential fetch, memory interface, or CPU integration exists yet.
 
 ### Next Milestones
 
-1. **Instruction decoder & control unit** — decode ISA v0.1 opcodes, generate register-file write enables, ALU selects, PC mux controls.
-2. **Program counter & branch logic** — sequential fetch, PC-relative branches, CALL/RET via link register.
-3. **Memory interface** — instruction/data memory, LOAD/STORE with base+offset addressing.
-4. **Full CPU integration & system-level testbench** — end-to-end program execution.
+1. **Program counter & sequential fetch** — PC register, fetch from instruction memory, PC-relative branches.
+2. **Memory interface** — instruction/data memory, LOAD/STORE with base+offset addressing.
+3. **Full CPU integration & system-level testbench** — end-to-end program execution.
 
 ---
 
