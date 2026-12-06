@@ -1,0 +1,32 @@
+digraph memory_interface {
+    graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.6, bgcolor="white", pad=0.2];
+    node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10,
+           color="#334155", fillcolor="#e2e8f0", penwidth=1.2];
+    edge  [color="#475569", fontname="Helvetica", fontsize=9];
+
+    cpu [label="dustin16_cpu\n(word-addressed ports)", fillcolor="#ccfbf1", color="#0f766e"];
+
+    subgraph cluster_imem {
+        label="Instruction memory (read-only image)"; color="#b45309"; style="rounded"; fontsize=10;
+        imem [label="dustin16_instruction_memory\n65,536 words x 16 bits\nread latency: 0 cycles", fillcolor="#fef3c7", color="#b45309"];
+    }
+    subgraph cluster_dmem {
+        label="Data memory (read/write)"; color="#b45309"; style="rounded"; fontsize=10;
+        dmem [label="dustin16_data_memory\n65,536 words x 16 bits\nread: 0 cycles\nwrite: 1 cycle (posedge)", fillcolor="#fef3c7", color="#b45309"];
+    }
+    space [label="word address space\n0x0000 .. 0xFFFF\n65,536 words = 128 KiB\naddress = word index\nno byte addressing / alignment",
+           shape=note, fillcolor="#f8fafc", color="#64748b", fontsize=9];
+
+    cpu -> imem [label="instr_addr[15:0]"];
+    imem -> cpu [label="instr_data_in[15:0]"];
+    cpu -> dmem [label="data_addr[15:0]\ndata_write_data[15:0]\ndata_write_enable\ndata_read_enable"];
+    dmem -> cpu [label="data_read_data[15:0]"];
+
+    memops [label="LOAD  rd, base, off4\nEA = base + sext(off4)\nrd <- dmem[EA]\nflags unchanged",
+            shape=note, fillcolor="#ecfdf5", color="#047857", fontsize=9];
+    stores [label="STORE rs, base, off4\nEA = base + sext(off4)\ndmem[EA] <- rs\nflags unchanged",
+            shape=note, fillcolor="#ecfdf5", color="#047857", fontsize=9];
+
+    dmem -> memops [style=invis];
+    dmem -> stores [style=invis];
+}

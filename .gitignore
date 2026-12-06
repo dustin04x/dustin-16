@@ -9,6 +9,12 @@ build/
 __pycache__/
 *.pyc
 
+# Yosys/ABC synthesis history
+abc.history
+
+# Rust build artifacts
+/tools/dustin16-as/target/
+
 # Editor / OS cruft
 *.swp
 .DS_Store

@@ -1,0 +1,76 @@
+digraph cpu_hierarchy {
+    graph [rankdir=LR, fontname="Helvetica", fontsize=11, splines=true, nodesep=0.35, ranksep=0.55,
+           bgcolor="white", pad=0.2];
+    node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10,
+           color="#334155", fillcolor="#e2e8f0", penwidth=1.2];
+    edge  [color="#475569", fontname="Helvetica", fontsize=9, arrowsize=0.7];
+
+    subgraph cluster_core {
+        label="rtl/core/dustin16_cpu.sv  (integration, verified)";
+        fontsize=11; color="#0f766e"; style="rounded,dashed"; penwidth=1.4;
+
+        cpu [label="dustin16_cpu\nsingle-cycle top level", fillcolor="#ccfbf1", color="#0f766e"];
+
+        subgraph cluster_control {
+            label="Control path (verified)"; color="#1d4ed8"; style="rounded"; fontsize=10;
+            fetch  [label="dustin16_fetch_unit\nPC + next-PC mux"];
+            pc     [label="dustin16_program_counter"];
+            inc    [label="dustin16_pc_incrementer"];
+            nxt    [label="dustin16_next_pc"];
+            dec    [label="dustin16_instruction_decoder"];
+            imm    [label="dustin16_immediate_generator"];
+            ctl    [label="dustin16_control_unit"];
+            br     [label="dustin16_branch_unit"];
+            st     [label="dustin16_status_register"];
+        }
+
+        subgraph cluster_datapath {
+            label="Datapath (verified)"; color="#7c3aed"; style="rounded"; fontsize=10;
+            rf     [label="dustin16_register_file\n16 x 16, dual read", fillcolor="#ede9fe", color="#7c3aed"];
+            alu    [label="dustin16_alu_16bit", fillcolor="#ede9fe", color="#7c3aed"];
+            add16  [label="dustin16_adder_16bit\n4 x adder_4bit", fillcolor="#f5f3ff", color="#7c3aed"];
+        }
+    }
+
+    subgraph cluster_mem {
+        label="Memory subsystem (verified)"; color="#b45309"; style="rounded"; fontsize=10;
+        imem [label="dustin16_instruction_memory\n65536 x 16, comb. read", fillcolor="#fef3c7", color="#b45309"];
+        dmem [label="dustin16_data_memory\n65536 x 16, comb. read / sync write", fillcolor="#fef3c7", color="#b45309"];
+    }
+
+    planned [label="Planned: exceptions / IRQ,\nbyte addressing, pipeline",
+             shape=note, style="rounded,dashed", fillcolor="#f8fafc", color="#94a3b8", fontcolor="#64748b"];
+
+    // Top-level connections
+    cpu -> fetch      [label="pc / control"];
+    cpu -> dec        [label="instruction"];
+    cpu -> imm;
+    cpu -> ctl;
+    cpu -> br;
+    cpu -> rf;
+    cpu -> alu;
+    cpu -> st;
+    cpu -> imem       [label="instr_addr", style=dashed];
+    cpu -> dmem       [label="addr / wdata / we / re", style=dashed];
+
+    imem -> cpu       [label="instr_data", style=dashed];
+    dmem -> cpu       [label="read_data", style=dashed];
+
+    fetch -> pc;
+    fetch -> nxt;
+    nxt -> inc;
+    dec -> imm        [label="fields"];
+    dec -> ctl        [label="decode"];
+    dec -> br         [label="cond"];
+    st -> br          [label="Z N C V"];
+    ctl -> alu        [label="alu_op / B sel"];
+    ctl -> rf         [label="we / addr"];
+    alu -> add16      [label="shared adder"];
+    ctl -> fetch      [label="pc_next_sel"];
+    br -> ctl         [label="taken"];
+    alu -> st         [label="flags"];
+    rf -> alu         [label="A / B"];
+    alu -> rf         [label="writeback mux"];
+
+    planned [style=invis];
+}

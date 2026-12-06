@@ -90,6 +90,7 @@ diagram-adder4:
 # Delete everything in build/ (generated outputs, waveforms, diagrams).
 clean:
 	rm -rf $(BUILD)
+	cd tools/dustin16-as && cargo clean
 
 # ---- 16-bit adder targets ------------------------------------------------
 
@@ -240,10 +241,18 @@ diagram-isa:
 	$(DOT) -Tsvg $(ISA_FORMAT_DOT) -o $(ISA_FORMAT_SVG)
 	$(DOT) -Tsvg $(ISA_DATAPATH_DOT) -o $(ISA_DATAPATH_SVG)
 
+# Regenerate processor architecture diagrams (editable .dot -> .svg).
+diagram-cpu:
+	mkdir -p docs/images
+	$(DOT) -Tsvg docs/images/cpu-hierarchy.dot -o docs/images/cpu-hierarchy.svg
+	$(DOT) -Tsvg docs/images/cpu-datapath.dot -o docs/images/cpu-datapath.svg
+	$(DOT) -Tsvg docs/images/cpu-instruction-flow.dot -o docs/images/cpu-instruction-flow.svg
+	$(DOT) -Tsvg docs/images/memory-interface.dot -o docs/images/memory-interface.svg
+
 # Regenerate all README images.
 # Depends on diagram-adder4 (so the synth svg exists) and sim-adder4 (so the VCD is fresh).
 # Creates: architectural block diagram, ripple-carry flow, synthesized schematic, waveform.
-images: diagram-adder4 sim-adder4 diagram-regfile diagram-isa
+images: diagram-adder4 sim-adder4 diagram-regfile diagram-isa diagram-cpu
 	mkdir -p docs/images
 	cp $(SYNTH_SVG) $(SCHEMATIC_SVG)
 	$(DOT) -Tsvg $(ARCH_DOT) -o $(ARCH_SVG)
@@ -258,6 +267,141 @@ images: diagram-adder4 sim-adder4 diagram-regfile diagram-isa
 	$(DOT) -Tsvg $(ISA_DATAPATH_DOT) -o $(ISA_DATAPATH_SVG)
 	$(PYTHON) scripts/vcd_waveform.py
 
+# ==========================================================================
+# Processor integration, memory, assembler and program verification
+# ==========================================================================
+
+# ---- Control-path unit tests (targets referenced by test-control-all) ----
+
+SIM_OUT_DECODER = $(BUILD)/instruction_decoder.out
+sim-decoder:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_DECODER) rtl/control/instruction_decoder.sv sim/tb_instruction_decoder.sv
+	$(VVP) $(SIM_OUT_DECODER)
+
+test-decoder: sim-decoder
+	@echo "Verification complete: instruction decoder test finished."
+
+SIM_OUT_IMMEDIATE = $(BUILD)/immediate_generator.out
+sim-immediate:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_IMMEDIATE) rtl/control/immediate_generator.sv sim/tb_immediate_generator.sv
+	$(VVP) $(SIM_OUT_IMMEDIATE)
+
+test-immediate: sim-immediate
+	@echo "Verification complete: immediate generator test finished."
+
+SIM_OUT_BRANCH = $(BUILD)/branch_unit.out
+sim-branch:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_BRANCH) rtl/control/branch_unit.sv sim/tb_branch_unit.sv
+	$(VVP) $(SIM_OUT_BRANCH)
+
+test-branch: sim-branch
+	@echo "Verification complete: branch unit test finished."
+
+SIM_OUT_CONTROL = $(BUILD)/control_unit.out
+sim-control:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_CONTROL) rtl/control/control_unit.sv sim/tb_control_unit.sv
+	$(VVP) $(SIM_OUT_CONTROL)
+
+test-control: sim-control
+	@echo "Verification complete: control unit test finished."
+
+# ---- Memory subsystem ----
+
+RTL_MEMORY = rtl/memory/instruction_memory.sv rtl/memory/data_memory.sv
+SIM_OUT_MEMORY = $(BUILD)/memory.out
+
+sim-memory:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_MEMORY) $(RTL_MEMORY) sim/tb_memory.sv
+	$(VVP) $(SIM_OUT_MEMORY)
+
+test-memory: sim-memory
+	@echo "Verification complete: memory subsystem test finished."
+
+# ---- Complete CPU ----
+
+RTL_CPU = $(RTL_ALU) $(RTL_REGFILE) $(RTL_CONTROL) $(RTL_PC) $(RTL_MEMORY) \
+          rtl/core/status_register.sv rtl/core/dustin16_cpu.sv
+
+SIM_OUT_CPU = $(BUILD)/tb_cpu.out
+
+sim-cpu:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_CPU) $(RTL_CPU) sim/tb_cpu.sv
+	$(VVP) $(SIM_OUT_CPU)
+
+test-cpu: sim-cpu
+	@echo "Verification complete: CPU integration test finished."
+
+# Program-level harness: runs an assembled image and dumps architectural state.
+SIM_OUT_PROGRAM = $(BUILD)/tb_program.out
+
+sim-program:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_PROGRAM) $(RTL_CPU) sim/tb_program.sv
+
+# ---- Rust assembler ----
+
+AS_DIR = tools/dustin16-as
+AS_BIN = $(AS_DIR)/target/debug/dustin16-as
+
+assembler:
+	cd $(AS_DIR) && cargo build
+
+test-assembler:
+	cd $(AS_DIR) && cargo test
+
+assemble-programs: assembler
+	mkdir -p $(BUILD)/programs
+	@set -e; for src in programs/*.asm; do \
+		out=$(BUILD)/programs/$$(basename $$src .asm).hex; \
+		./$(AS_BIN) $$src -o $$out -f mem; \
+	done
+
+# ---- Independent reference model and program runner ----
+
+test-reference:
+	$(PYTHON) tools/refmodel/test_ref.py
+
+# Compare every directed program (existing hex images plus assembled sources)
+# against the independent Python model.
+test-programs: sim-program assemble-programs
+	@set -e; for image in sim/programs/*.hex $(BUILD)/programs/*.hex; do \
+		$(PYTHON) tools/runner/run_program.py $$image; \
+	done
+
+# Seeded random instruction sequences; regenerated deterministically.
+test-random: sim-program
+	$(PYTHON) tools/runner/random_suite.py --count 50 --seed 20261206
+
+# ---- Aggregate gates ----------------------------------------------------
+
+test-all: test-adder4 test-adder16 test-alu16 test-regfile test-control-all \
+          test-fetch-all test-memory test-cpu test-reference test-assembler \
+          test-programs test-random validate-isa
+	@echo "=============================================="
+	@echo "DUSTIN-16 full regression: ALL GATES PASSED"
+	@echo "=============================================="
+
+# Static checks: SV elaboration, synthesis front-end, Python syntax, Rust lints.
+lint:
+	mkdir -p $(BUILD)
+	$(IVERILOG) -g2012 -Wall -o $(BUILD)/lint.out $(RTL_CPU) sim/tb_program.sv 2> $(BUILD)/lint-iverilog.log
+	@if grep -E "error:" $(BUILD)/lint-iverilog.log; then echo "iverilog errors"; exit 1; fi
+	$(YOSYS) -q -p "read_verilog -sv $(RTL_CPU); hierarchy -check -top dustin16_cpu"
+	$(PYTHON) -m py_compile tools/refmodel/*.py tools/runner/*.py
+	cd $(AS_DIR) && cargo clippy --all-targets -- -D warnings
+	@echo "Lint passed."
+
+# Synthesis-readiness check of the CPU core (memories are off-chip ports).
+synth:
+	mkdir -p $(BUILD)
+	$(YOSYS) -p "read_verilog -sv $(RTL_CPU); hierarchy -check -top dustin16_cpu; proc; opt; check -assert; synth -top dustin16_cpu; stat; write_verilog -noattr $(BUILD)/dustin16_cpu_synth.v" | tee $(BUILD)/synth.log
+
 # Mark every target above as "phony" so make always runs them, even if a
 # file or directory happens to share the same name.
-.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile sim-decoder test-decoder sim-immediate test-immediate sim-branch test-branch sim-control test-control test-control-all sim-pc test-pc sim-pc-incrementer test-pc-incrementer sim-next-pc test-next-pc sim-fetch test-fetch test-fetch-all validate-isa diagram-isa
+.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile sim-decoder test-decoder sim-immediate test-immediate sim-branch test-branch sim-control test-control test-control-all sim-pc test-pc sim-pc-incrementer test-pc-incrementer sim-next-pc test-next-pc sim-fetch test-fetch test-fetch-all validate-isa diagram-isa diagram-cpu sim-memory test-memory sim-cpu test-cpu sim-program assembler test-assembler assemble-programs test-reference test-programs test-random test-all lint synth

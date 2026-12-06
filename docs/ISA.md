@@ -1,7 +1,7 @@
 # DUSTIN-16 Instruction Set Architecture (ISA) v0.1
 
-**Status:** Specification partially implemented. Instruction decoder, immediate generator, branch unit, control unit, program counter, PC incrementer, next-PC selection, and fetch unit are implemented in RTL (`rtl/control/`). Data memory and full CPU integration remain planned.
-**Compatible with:** `dustin16_alu_16bit`, `dustin16_register_file` (commit `c820bd6`).
+**Status:** Implemented and verified end-to-end. The complete single-cycle CPU (`rtl/core/dustin16_cpu.sv`), instruction and data memories, assembler (`tools/dustin16-as/`), and independent reference model all implement this specification. Program-level tests compare full architectural state against the reference model.
+**Compatible with:** `dustin16_alu_16bit`, `dustin16_register_file`, `dustin16_cpu`.
 
 This document is the authoritative instruction set specification for DUSTIN-16. It defines the programmer-visible model: registers, instruction encoding, memory model, program counter, flags, and the mapping of each instruction to the existing ALU and register-file hardware. The instruction decoder, PC, and control unit are implemented from this spec in `rtl/control/`.
 
@@ -31,11 +31,11 @@ The processor provides **16 general-purpose 16-bit registers**, addressed by 4-b
 - **R0 is writable.** The physical register file allows writing R0. The ISA does **not** reserve R0 as a constant-zero register, because doing so would require either modifying the register file or silently dropping writes to R0 — both violate the "do not modify existing RTL" rule. Software convention: do not rely on R0 being zero unless the program has explicitly cleared it.
 - **Stack pointer:** R14 is used as `sp` by convention. `LOAD`/`STORE` with `sp` as the base register implement push/pop-style access. There is no auto-increment/decrement addressing mode in v0.1.
 - **Link register:** R15 is used as `lr`/`ra` by convention. `CALL rs` writes the return address (`PC + 1`) into R15 before jumping; `RET` jumps to the address in R15.
-- **Program counter:** The PC is not a general-purpose register. It is a separate 16-bit register maintained by the (future) control unit. It cannot be read or written directly by an instruction except via `CALL`/`RET`/branches.
+- **Program counter:** The PC is not a general-purpose register. It is a separate 16-bit register in the fetch unit. It cannot be read or written directly by an instruction except via `CALL`/`RET`/branches.
 
 ### Status flags
 
-Flags are **not** stored in a register or in the register file. They are separate 1-bit outputs of the ALU, captured by the (future) control unit and held in a status register outside the general-purpose register file. Flags visible to the ISA:
+Flags are **not** stored in a register or in the register file. They are separate 1-bit outputs of the ALU, captured by `dustin16_status_register` (outside the general-purpose register file) on instructions that update flags. Flags visible to the ISA:
 
 | Flag | Meaning |
 |------|---------|
@@ -71,7 +71,7 @@ Bits `[15:12]` select the instruction format and operation. There are 16 opcode 
 | `1010` | (reserved) | — | — |
 | `1011` | (reserved) | — | — |
 
-Reserved opcodes `1010` and `1011` are undefined; decoding them should trap (future behavior: reserved-illlegal-instruction exception).
+Reserved opcodes `1010` and `1011` are undefined. In v0.1 the CPU signals `cpu_illegal_instruction`, commits no architectural side effects, and holds the PC on the offending word (no trap vector exists yet).
 
 ### Format R — Register-Register ALU
 
@@ -225,7 +225,7 @@ The ISA maps each arithmetic/logical instruction to an existing ALU opcode (`alu
 - **Address width:** 16 bits → 65,536 words = 128 KiB address space (`0x0000`–`0xFFFF`).
 - **Alignment:** All accesses are word-aligned by construction (addresses are word indices). No byte-level addressing in v0.1.
 - **LOAD/STORE:** Base register plus 4-bit signed offset. Effective address = `base + sext(offset4)`. No auto-increment, no indexed, no absolute addressing in v0.1; absolute addresses are constructed by loading a base register (via `MOVI` + arithmetic) then using offset 0.
-- **Memory is not yet implemented.** A later milestone adds the RAM module; this ISA fixes the interface so the memory module can be added without changing the instruction encoding.
+- **Memory is implemented** in `rtl/memory/`. Instruction memory has a zero-cycle combinational read; data memory has a zero-cycle read when `read_enable` is asserted and a one-cycle synchronous write. Both are 65,536 × 16 and are initialized from `$readmemh` images. See `docs/memory-architecture.md`.
 
 ## 6. Program counter semantics
 
@@ -237,6 +237,9 @@ The ISA maps each arithmetic/logical instruction to an existing ALU opcode (`alu
 - **CALL:** `R15 ← PC + 1` (return address = address of the instruction after CALL), then `PC ← rs`.
 - **RET:** `PC ← R15`.
 - Instructions advance the PC by **one word** (not two bytes). PC values are word addresses.
+- **HALT:** raises `cpu_halt`; fetch stops and the PC remains on the HALT word. No architectural state changes.
+- **Illegal instruction:** reserved primary opcode, reserved branch condition, or reserved SPECIAL sub-operation raises `cpu_illegal_instruction`; no side effects and the PC remains on the offending word.
+- **Execution model:** single-cycle. The instruction word presented to the decoder is always the word at the current PC; one instruction retires per rising edge. PC wraparound from `0xFFFF` to `0x0000` is natural 16-bit arithmetic.
 
 ## 7. Flags and conditions
 
@@ -324,11 +327,18 @@ Expected output: all checks pass, no errors.
 | File | Purpose |
 |------|---------|
 | `docs/ISA.md` | This specification (authoritative ISA) |
+| `docs/cpu-architecture.md` | CPU integration, execution model, datapath |
+| `docs/memory-architecture.md` | Memory model, latency, image format |
+| `docs/interfaces.md` | Module interface contracts |
+| `docs/assembler.md` | Assembler syntax and formats |
+| `docs/verification.md` | Verification strategy and program suites |
 | `docs/images/isa-instruction-formats.dot` | Graphviz source: instruction format bit layouts |
 | `docs/images/isa-instruction-formats.svg` | Rendered diagram of the formats |
 | `scripts/validate_isa.py` | Machine-readable validation of the ISA spec |
-
-The decoder, PC, and control path are implemented in `rtl/control/`. No data memory or instruction RAM is implemented in this milestone.
+| `rtl/core/dustin16_cpu.sv` | Complete CPU top level |
+| `tools/dustin16-as/` | Rust assembler |
+| `tools/refmodel/` | Independent Python reference model |
+| `tools/runner/` | Program runner and randomized suite |
 
 ## 11. Roadmap
 
@@ -341,5 +351,8 @@ The decoder, PC, and control path are implemented in `rtl/control/`. No data mem
 | M5: ISA specification v0.1 | Done |
 | M6A: Instruction decoder + control path | Done |
 | M6B: Program counter & instruction fetch | Done |
-| M7: Memory interface (LOAD/STORE) | Planned |
-| M8: CPU integration + system testbench | Planned |
+| M7: Memory interface (LOAD/STORE) | Done |
+| M8: CPU integration + system testbench | Done |
+| M9: Rust assembler | Done |
+| M10: Independent reference model + program/random verification | Done |
+| M11: Exceptions, byte addressing, pipelining | Planned |

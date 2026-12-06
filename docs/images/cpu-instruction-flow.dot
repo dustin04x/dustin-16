@@ -1,0 +1,27 @@
+digraph instruction_flow {
+    graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.3, ranksep=0.45, bgcolor="white", pad=0.2];
+    node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10,
+           color="#334155", fillcolor="#e2e8f0", penwidth=1.2];
+    edge  [color="#475569", fontname="Helvetica", fontsize=9];
+
+    start [label="reset\npc = 0, flags = 0", shape=oval, fillcolor="#f1f5f9"];
+    fetch [label="FETCH\ninstruction = imem[pc]\n(0-cycle read)"];
+    decode[label="DECODE\nopcode / fields / format\nreserved detection"];
+    illegal [label="illegal?\nreserved opcode, branch cond,\nor SPECIAL sub-op", shape=diamond,
+             fillcolor="#fee2e2", color="#b91c1c", style="filled"];
+    imm   [label="IMMEDIATE\nsext imm4 / zext imm8 /\nsext offset4 / sext offset8"];
+    exec  [label="EXECUTE\nregister read + ALU\nbranch compare against flags"];
+    mem   [label="MEMORY\nLOAD: read dmem[ea]\nSTORE: write dmem[ea]", shape=box, fillcolor="#fef3c7", color="#b45309"];
+    wb    [label="WRITEBACK\nALU / immediate / memory / PC+1\nflags updated for ALU ops"];
+    halt  [label="HALT?\ndedicated or SPECIAL", shape=diamond, fillcolor="#dbeafe", color="#1d4ed8", style="filled"];
+    next  [label="NEXT PC\n+1 | pc+offset8 | rs | R15", shape=box, fillcolor="#ede9fe", color="#7c3aed"];
+    done  [label="halted / illegal\nPC held", shape=oval, fillcolor="#f1f5f9"];
+
+    start -> fetch -> decode -> illegal;
+    illegal -> imm   [label="no"];
+    illegal -> done  [label="yes: no side effects"];
+    imm -> exec -> mem -> wb -> halt;
+    halt -> next     [label="no"];
+    halt -> done     [label="yes"];
+    next -> fetch    [label="next cycle"];
+}

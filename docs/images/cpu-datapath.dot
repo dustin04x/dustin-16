@@ -1,0 +1,34 @@
+digraph datapath {
+    graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.3, ranksep=0.5, bgcolor="white", pad=0.2];
+    node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=9,
+           color="#334155", fillcolor="#e2e8f0", penwidth=1.1];
+    edge  [color="#475569", fontname="Helvetica", fontsize=8, arrowsize=0.7];
+
+    pc    [label="PC", fillcolor="#dbeafe", color="#1d4ed8", shape=box3d];
+    rf    [label="register file\n16 x 16\nA | B", fillcolor="#ede9fe", color="#7c3aed", shape=box3d];
+    imm   [label="immediate\ngenerator", fillcolor="#e2e8f0"];
+    muxb  [label="B mux\nreg / immediate", shape=diamond, style="filled", fillcolor="#f1f5f9", height=0.9];
+    alu   [label="ALU\nADD SUB AND\nOR XOR NOT", fillcolor="#ede9fe", color="#7c3aed"];
+    flags [label="status register\nZ N C V", fillcolor="#dbeafe", color="#1d4ed8", shape=box3d];
+    branch[label="branch unit\n9 conditions", fillcolor="#dbeafe", color="#1d4ed8"];
+    ea    [label="effective address\n= ALU result", shape=note, fillcolor="#fef3c7", color="#b45309"];
+    muxwb [label="writeback mux\n00 ALU | 01 IMM\n10 MEM | 11 PC+1", shape=diamond, style="filled", fillcolor="#f1f5f9", height=1.1];
+    nextpc[label="next-PC mux\n+1 | +offset | rs | R15", fillcolor="#dbeafe", color="#1d4ed8"];
+
+    pc -> rf     [style=invis];
+    rf -> muxb   [label="read A"];
+    rf -> muxb   [label="read B", style=dashed];
+    imm -> muxb  [label="sext/zext"];
+    muxb -> alu  [label="operand B"];
+    rf -> alu    [label="operand A"];
+    alu -> flags [label="flags (ALU ops only)"];
+    alu -> ea    [label="address"];
+    alu -> muxwb [label="result"];
+    imm -> muxwb [label="MOVI"];
+    ea -> muxwb  [label="LOAD data", style=dashed];
+    pc -> muxwb  [label="PC+1 (CALL)", style=dashed];
+    muxwb -> rf  [label="write data"];
+    flags -> branch;
+    branch -> nextpc [label="taken"];
+    nextpc -> pc [label="clock edge"];
+}
