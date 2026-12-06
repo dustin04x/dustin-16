@@ -101,7 +101,7 @@
 <text x="780" y="502" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#151515" font-weight="400" text-anchor="start">R3 = 0011</text>
 <line x1="960" y1="468" x2="1138" y2="468" stroke="#D9D5CB" stroke-width="1.2"/>
 <text x="960" y="486" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#D9D5CB" font-weight="700" text-anchor="start" letter-spacing="1.2">RS1</text>
-<text x="960" y="502" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#151515" font-weight="400" text-anchor="start">R1 = 0010</text>
+<text x="960" y="502" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#151515" font-weight="400" text-anchor="start">R1 = 0001</text>
 <line x1="1140" y1="468" x2="1318" y2="468" stroke="#D9D5CB" stroke-width="1.2"/>
 <text x="1140" y="486" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#D9D5CB" font-weight="700" text-anchor="start" letter-spacing="1.2">RS2</text>
 <text x="1140" y="502" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="10.5" fill="#151515" font-weight="400" text-anchor="start">R2 = 0010</text>

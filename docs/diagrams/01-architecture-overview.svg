@@ -106,7 +106,7 @@
 <text x="245" y="837" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#151515" font-weight="700" text-anchor="start">16</text>
 <text x="245" y="857" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">registers</text>
 <text x="390" y="837" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#151515" font-weight="700" text-anchor="start">65,536</text>
-<text x="390" y="857" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">words of memory</text>
+<text x="390" y="857" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">words per memory</text>
 <text x="535" y="837" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="22" fill="#151515" font-weight="700" text-anchor="start">1</text>
 <text x="535" y="857" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10.5" fill="#6D6C66" font-weight="400" text-anchor="start">clock per instruction</text>
 </svg>

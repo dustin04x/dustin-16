@@ -21,7 +21,7 @@
 <text x="64" y="504" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="9.5" fill="#96948C" font-weight="650" text-anchor="start" letter-spacing="1.4">ENCODED INSTRUCTION</text>
 <text x="64" y="548" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="34" fill="#B4451E" font-weight="750" text-anchor="start">0x2312</text>
 <text x="250" y="546" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="20" fill="#151515" font-weight="400" text-anchor="start">0010 0011 0001 0010</text>
-<text x="250" y="570" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="11.5" fill="#6D6C66" font-weight="400" text-anchor="start">opcode 0010    rd 0011    rs1 0010    rs2 0010</text>
+<text x="250" y="570" font-family="'SFMono-Regular', 'JetBrains Mono', Consolas, 'Liberation Mono', monospace" font-size="11.5" fill="#6D6C66" font-weight="400" text-anchor="start">opcode 0010    rd 0011    rs1 0001    rs2 0010</text>
 <rect x="64" y="598" width="952" height="66" rx="6" fill="#FFFFFF" stroke="#D9D5CB" stroke-width="0.9"/>
 <circle cx="90" cy="626" r="12" fill="#151515"/>
 <text x="90" y="631" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="14" fill="#FFFFFF" font-weight="700" text-anchor="middle">1</text>

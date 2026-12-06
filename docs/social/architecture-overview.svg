@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="627" viewBox="0 0 1200 627" role="img" aria-labelledby="title desc">
 <title id="title">DUSTIN-16 architecture overview</title>
-<desc id="desc">A 16-bit single-cycle processor with 16 registers, an ALU, control logic, instruction memory and data memory.</desc>
+<desc id="desc">A 16-bit single-cycle processor with 16 registers, an ALU, control logic, and instruction and data memories that each hold 65,536 16-bit words.</desc>
 <defs><marker id="arrow-ink" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#151515"/></marker><marker id="arrow-accent" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#B4451E"/></marker><marker id="arrow-muted" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#96948C"/></marker></defs>
 <rect x="0" y="0" width="1200" height="627" rx="0" fill="#FBFAF7" stroke="none" stroke-width="1.2"/>
 <text x="64" y="78" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="11" fill="#B4451E" font-weight="650" text-anchor="start" letter-spacing="2.6">DUSTIN-16</text>
@@ -13,7 +13,7 @@
 <text x="284" y="320" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="23" fill="#151515" font-weight="700" text-anchor="start">16</text>
 <text x="284" y="338" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">general registers</text>
 <text x="64" y="378" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="23" fill="#151515" font-weight="700" text-anchor="start">65,536</text>
-<text x="64" y="396" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">words of memory</text>
+<text x="64" y="396" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">words per memory</text>
 <text x="284" y="378" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="23" fill="#151515" font-weight="700" text-anchor="start">24</text>
 <text x="284" y="396" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="10" fill="#96948C" font-weight="400" text-anchor="start">instructions</text>
 <line x1="64" y1="455" x2="520" y2="455" stroke="#D9D5CB" stroke-width="1"/>

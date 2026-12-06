@@ -12,7 +12,7 @@ SystemVerilog RTL · its own ISA · a Rust assembler · an independent Python re
 
 <p align="center"><sub>All diagrams are vector SVGs. Open any of them from the <a href="#teaching-diagrams">teaching diagrams table</a> for full resolution.</sub></p>
 
-`Single-cycle` · `16-bit` · `24 instructions` · `16 registers` · `65,536 words of memory` · `ISA v0.1`
+`Single-cycle` · `16-bit` · `24 instructions` · `16 registers` · `65,536 words per memory` · `ISA v0.1`
 
 [How it works](#how-the-cpu-works) · [Instruction set](#the-instruction-set) · [Examples](#three-programs-traced) · [Verification](#how-we-know-it-works) · [Build it](#build-and-run-it) · [Docs](#documentation)
 
@@ -36,7 +36,7 @@ on both and compares the complete architectural state after every instruction.
 | **Word size** | 16 bits |
 | **Instruction set** | 24 mnemonics, plus `MOV` as an ISA-defined alias for `OR rd, rs, rs` |
 | **Registers** | 16 × 16 bits. R0 is writable. R14 is the software stack pointer; R15 is the architectural link register. Both are ordinary entries in the same register file. |
-| **Memory** | Separate instruction and data memories, 65,536 × 16 bits each, addressed by word index |
+| **Memory** | Separate instruction and data memories, each 65,536 × 16 bits, addressed by word index |
 | **Execution** | Single-cycle, non-pipelined. One instruction retires per clock. |
 | **Flags** | Z (zero), N (negative), C (carry / no-borrow), V (signed overflow) |
 | **Control flow** | Nine branch conditions, `JMP_R`, `CALL`, `RET` |
@@ -248,12 +248,12 @@ and a `CALL`/`RET` pair that resumes at the instruction after the call.
 ## How memory works
 
 <p align="center">
-  <img src="docs/diagrams/06-memory-architecture.svg" alt="Instruction memory selected by PC 0x0002 returns ADD at word 2. Data memory is word-addressed; storing 190 to address 32 changes mem[32] from 0 to 0x00BE. LOAD and STORE use base plus a signed 4-bit word offset." width="100%">
+  <img src="docs/diagrams/06-memory-architecture.svg" alt="Instruction memory selected by PC 0x0002 returns ADD at word 2. Data memory is word-addressed; storing 190 to address 32 changes mem[32] from 0 to 0x00BE. Each memory contains 65,536 16-bit words. LOAD and STORE use base plus a signed 4-bit word offset." width="100%">
 </p>
 
-Instruction memory and data memory are separate arrays. Both are 65,536 words
-of 16 bits. The PC is a word index, so consecutive instructions live at
-addresses 0, 1, 2 — never 0, 2, 4.
+Instruction memory and data memory are separate arrays. Each contains 65,536
+16-bit words (128 KiB). The PC is a word index, so consecutive instructions
+live at addresses 0, 1, 2 — never 0, 2, 4.
 
 `LOAD` and `STORE` use three operands: `LOAD rd, base, offset4`. The effective
 address is:

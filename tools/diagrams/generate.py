@@ -305,7 +305,7 @@ def diagram_01():
 
     # Spec strip
     s.rect(80, 800, 590, 74, fill=PANEL, stroke=RULE, rx=8)
-    specs = [("16", "bits per word"), ("16", "registers"), ("65,536", "words of memory"),
+    specs = [("16", "bits per word"), ("16", "registers"), ("65,536", "words per memory"),
              ("1", "clock per instruction")]
     x = 100
     for value, label in specs:
@@ -550,7 +550,7 @@ def diagram_04():
     x0 = 600
     groups = [(0, 4, "opcode", "0010 = ADD", ACCENT_SOFT, ACCENT),
               (4, 8, "rd", "R3 = 0011", SOFT, RULE),
-              (8, 12, "rs1", "R1 = 0010", SOFT, RULE),
+              (8, 12, "rs1", "R1 = 0001", SOFT, RULE),
               (12, 16, "rs2", "R2 = 0010", SOFT, RULE)]
     for i, bit in enumerate(bits):
         group = next(g for g in groups if g[0] <= i < g[1])
@@ -717,7 +717,7 @@ def diagram_06():
     s = SVG(1450, 1000,
             "How DUSTIN-16 memory works",
             "Instruction memory supplies the current word to the CPU; data memory holds LOAD and "
-            "STORE values. Both are 65,536 words of 16 bits, addressed by word index.",
+            "STORE values. Each contains 65,536 16-bit words, addressed by word index.",
             "Diagram 06 / 10", "Two memories, one word-addressed space",
             "Addresses are word indices: 0x0020 means the 32nd 16-bit word, not byte 32.")
 
@@ -743,7 +743,7 @@ def diagram_06():
     s.text(84, 430, "The PC is a word index. The selected word is the instruction",
            size=10.5, fill=FAINT)
     s.text(84, 447, "for this cycle; there is no byte offset.", size=10.5, fill=FAINT)
-    s.text(84, 480, "65,536 words × 16 bits = 128 KiB of storage.", size=11, fill=MUTED)
+    s.text(84, 480, "65,536 words × 16 bits = 128 KiB per memory.", size=11, fill=MUTED)
     s.arrow([(620, 230), (620, 312)], kind="accent", dash="4 4", sw=1.3)
 
     # Data memory
@@ -1214,7 +1214,8 @@ def diagram_10():
 def poster_a():
     s = SVG(1200, 627, "DUSTIN-16 architecture overview",
             "A 16-bit single-cycle processor with 16 registers, an ALU, control logic, "
-            "instruction memory and data memory.", "", "", "", frame=False)
+            "and instruction and data memories that each hold 65,536 16-bit words.",
+            "", "", "", frame=False)
     s.text(64, 78, "DUSTIN-16", size=11, fill=ACCENT, weight=650, spacing=2.6)
     s.text(64, 150, "A 16-bit CPU", size=46, fill=INK, weight=750)
     s.text(64, 200, "built from scratch", size=46, fill=INK, weight=750)
@@ -1222,7 +1223,7 @@ def poster_a():
     s.text(64, 260, "with its own Rust assembler and Python reference model.", size=14, fill=MUTED)
 
     specs = [("16", "bits per word"), ("16", "general registers"),
-             ("65,536", "words of memory"), ("24", "instructions")]
+             ("65,536", "words per memory"), ("24", "instructions")]
     for i, (value, label) in enumerate(specs):
         x = 64 + (i % 2) * 220
         y = 320 + (i // 2) * 58
@@ -1371,7 +1372,7 @@ def poster_c():
     s.text(64, 504, "ENCODED INSTRUCTION", size=9.5, fill=FAINT, weight=650, spacing=1.4)
     s.text(64, 548, "0x2312", size=34, fill=ACCENT, weight=750, family=MONO)
     s.text(250, 546, "0010 0011 0001 0010", size=20, fill=INK, family=MONO)
-    s.text(250, 570, "opcode 0010    rd 0011    rs1 0010    rs2 0010", size=11.5, fill=MUTED,
+    s.text(250, 570, "opcode 0010    rd 0011    rs1 0001    rs2 0010", size=11.5, fill=MUTED,
            family=MONO)
 
     steps = [
