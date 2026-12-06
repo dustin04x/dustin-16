@@ -1,5 +1,14 @@
 `timescale 1ns/1ps
 
+// Verifies the single-cycle fetch stage.
+//
+// Contract under test:
+//   * PC is the only state; it advances by the selected next-PC source at
+//     each rising edge while fetch_enable is high.
+//   * `instruction` is combinational and always equals `instruction_in`
+//     for the address currently in `pc`.
+//   * fetch_valid mirrors fetch_enable.
+//   * Active-high synchronous reset forces PC=0 and valid=0.
 module tb_fetch_unit;
 
     logic        clk;
@@ -31,13 +40,15 @@ module tb_fetch_unit;
     integer pass_count;
     integer fail_count;
     integer seed;
-    logic [15:0] pc_before;
-    logic [15:0] exp_pc;
-    logic [15:0] exp_instr;
-    logic [15:0] exp_instr_hold;
-    logic        exp_valid;
 
-    task automatic check_fetch(
+    task automatic apply_clock;
+        begin
+            clk = 1'b0; #5;
+            clk = 1'b1; #5;
+        end
+    endtask
+
+    task automatic check(
         input logic [15:0] exp_pc,
         input logic [15:0] exp_instr,
         input logic        exp_valid,
@@ -48,25 +59,15 @@ module tb_fetch_unit;
             if (pc !== exp_pc) begin
                 fail_count = fail_count + 1;
                 $display("FAIL %s  exp_pc=%04h act_pc=%04h", msg, exp_pc, pc);
-            end
-            else if (instruction !== exp_instr) begin
+            end else if (instruction !== exp_instr) begin
                 fail_count = fail_count + 1;
                 $display("FAIL %s  exp_instr=%04h act_instr=%04h", msg, exp_instr, instruction);
-            end
-            else if (fetch_valid !== exp_valid) begin
+            end else if (fetch_valid !== exp_valid) begin
                 fail_count = fail_count + 1;
                 $display("FAIL %s  exp_valid=%b act_valid=%b", msg, exp_valid, fetch_valid);
-            end
-            else begin
+            end else begin
                 pass_count = pass_count + 1;
             end
-        end
-    endtask
-
-    task automatic apply_clock;
-        begin
-            clk = 1'b0; #5;
-            clk = 1'b1; #5;
         end
     endtask
 
@@ -86,151 +87,102 @@ module tb_fetch_unit;
         ret_target = 16'h0000;
         instruction_in = 16'h0000;
 
-        // ----------------------------------------------------------
-        // Reset: PC = 0, fetch_valid = 0.
-        // ----------------------------------------------------------
+        // Reset: PC = 0, instruction = word at PC, valid = 0.
         apply_clock;
-        check_fetch(16'h0000, 16'h0000, 1'b0, "reset: PC=0, valid=0");
+        check(16'h0000, 16'h0000, 1'b0, "reset");
 
-        // ----------------------------------------------------------
-        // Normal sequential fetch: PC advances by 1 each cycle.
-        // ----------------------------------------------------------
+        // Sequential: PC increments by one word each enabled edge.
         rst = 1'b0;
         fetch_enable = 1'b1;
         pc_next_sel = 2'b00;
         instruction_in = 16'h2123;
         apply_clock;
-        check_fetch(16'h0001, 16'h2123, 1'b1, "seq fetch: PC=1, instr=0x2123");
+        check(16'h0001, 16'h2123, 1'b1, "seq fetch PC=1");
 
         instruction_in = 16'h3456;
         apply_clock;
-        check_fetch(16'h0002, 16'h3456, 1'b1, "seq fetch: PC=2, instr=0x3456");
+        check(16'h0002, 16'h3456, 1'b1, "seq fetch PC=2");
 
-        // ----------------------------------------------------------
-        // fetch_enable = 0: PC holds, fetch_valid = 0.
-        // ----------------------------------------------------------
+        // Disabled fetch holds PC and reports invalid.
         fetch_enable = 1'b0;
         instruction_in = 16'hABCD;
         apply_clock;
-        check_fetch(16'h0002, 16'h3456, 1'b0, "fetch_enable=0: PC holds at 2, valid=0, instr holds");
+        check(16'h0002, 16'hABCD, 1'b0, "fetch disabled holds PC");
 
-        // ----------------------------------------------------------
-        // Positive branch offset.
-        // ----------------------------------------------------------
+        // Positive branch displacement.
         fetch_enable = 1'b1;
         pc_next_sel = 2'b01;
         branch_offset_sext = 16'h000A;
         instruction_in = 16'hE00A;
         apply_clock;
-        check_fetch(16'h000C, 16'hE00A, 1'b1, "branch +10: PC=2+10=0x0C");
+        check(16'h000C, 16'hE00A, 1'b1, "branch +10");
 
-        // ----------------------------------------------------------
-        // Negative branch offset.
-        // ----------------------------------------------------------
-        pc_next_sel = 2'b01;
+        // Negative branch displacement.
         branch_offset_sext = 16'hFFF6;  // -10
         instruction_in = 16'hE5F6;
         apply_clock;
-        check_fetch(16'h0002, 16'hE5F6, 1'b1, "branch -10: PC=0x0C-10=0x02");
+        check(16'h0002, 16'hE5F6, 1'b1, "branch -10");
 
-        // ----------------------------------------------------------
-        // Branch offset zero.
-        // ----------------------------------------------------------
-        pc_next_sel = 2'b01;
+        // Zero displacement.
         branch_offset_sext = 16'h0000;
         instruction_in = 16'hE000;
         apply_clock;
-        check_fetch(16'h0002, 16'hE000, 1'b1, "branch +0: PC stays at 2");
+        check(16'h0002, 16'hE000, 1'b1, "branch +0");
 
-        // ----------------------------------------------------------
-        // Branch at address zero.
-        // Jump to 0, then test sequential from 0.
-        // ----------------------------------------------------------
-        pc_next_sel = 2'b10;
-        reg_jump_target = 16'h0000;
-        instruction_in = 16'h0000;
-        apply_clock;
-        check_fetch(16'h0000, 16'h0000, 1'b1, "jump to PC=0");
-
-        pc_next_sel = 2'b00;
-        branch_offset_sext = 16'h0000;
-        instruction_in = 16'h1000;
-        apply_clock;
-        check_fetch(16'h0001, 16'h1000, 1'b1, "seq from PC=0: PC=1");
-
-        // ----------------------------------------------------------
-        // Branch near 0xFFFF: wrap.
-        // ----------------------------------------------------------
-        // Set PC to 0xFFFE via sequential from 0xFFFD.
-        // Easier: use jump to 0xFFFE.
-        pc_next_sel = 2'b10;
-        reg_jump_target = 16'hFFFE;
-        instruction_in = 16'hF3F0;
-        apply_clock;
-        check_fetch(16'hFFFE, 16'hF3F0, 1'b1, "jump to 0xFFFE");
-
-        // Now branch +2 from 0xFFFE should wrap to 0x0000.
-        pc_next_sel = 2'b01;
-        branch_offset_sext = 16'h0002;
-        instruction_in = 16'hE802;
-        apply_clock;
-        check_fetch(16'h0000, 16'hE802, 1'b1, "branch +2 from 0xFFFE -> wrap to 0x0000");
-
-        // ----------------------------------------------------------
-        // Register jump.
-        // ----------------------------------------------------------
+        // Register jump absolute target.
         pc_next_sel = 2'b10;
         reg_jump_target = 16'h1234;
         instruction_in = 16'hF350;
         apply_clock;
-        check_fetch(16'h1234, 16'hF350, 1'b1, "jump to reg target 0x1234");
+        check(16'h1234, 16'hF350, 1'b1, "JMP_R");
 
-        // ----------------------------------------------------------
         // RET through R15.
-        // ----------------------------------------------------------
         pc_next_sel = 2'b11;
         ret_target = 16'h5678;
         instruction_in = 16'hF200;
         apply_clock;
-        check_fetch(16'h5678, 16'hF200, 1'b1, "RET to R15=0x5678");
+        check(16'h5678, 16'hF200, 1'b1, "RET");
 
-        // ----------------------------------------------------------
-        // CALL target selection (PC_JUMP via reg_jump_target).
-        // link_write_enable (R15 <- PC+1) is handled by control_unit/register_file,
-        // not by the fetch unit. The fetch unit just routes reg_jump_target.
-        // ----------------------------------------------------------
+        // CALL: jump target is the register value.
         pc_next_sel = 2'b10;
         reg_jump_target = 16'h2000;
         instruction_in = 16'hF450;
         apply_clock;
-        check_fetch(16'h2000, 16'hF450, 1'b1, "CALL jump to target 0x2000");
+        check(16'h2000, 16'hF450, 1'b1, "CALL target");
 
-        // ----------------------------------------------------------
-        // Halt holds PC (fetch_enable=0).
-        // ----------------------------------------------------------
+        // HALT: external fetch_enable=0 holds PC.
         fetch_enable = 1'b0;
-        pc_next_sel = 2'b00;
         instruction_in = 16'h1000;
         apply_clock;
-        check_fetch(16'h2000, 16'hF450, 1'b0, "HALT: fetch_enable=0 holds PC at 0x2000");
+        check(16'h2000, 16'h1000, 1'b0, "HALT holds PC");
 
-        // ----------------------------------------------------------
-        // Reset takes priority.
-        // ----------------------------------------------------------
+        // PC wraparound through the jump path.
         fetch_enable = 1'b1;
+        pc_next_sel = 2'b10;
+        reg_jump_target = 16'hFFFE;
+        instruction_in = 16'hF3F0;
+        apply_clock;
+        check(16'hFFFE, 16'hF3F0, 1'b1, "jump to FFFE");
+        pc_next_sel = 2'b00;
+        instruction_in = 16'h0000;
+        apply_clock;
+        check(16'hFFFF, 16'h0000, 1'b1, "seq to FFFF");
+        apply_clock;
+        check(16'h0000, 16'h0000, 1'b1, "PC wraps FFFF->0000");
+
+        // Reset priority.
         pc_next_sel = 2'b10;
         reg_jump_target = 16'hABCD;
         rst = 1'b1;
         apply_clock;
-        check_fetch(16'h0000, 16'h0000, 1'b0, "reset: PC=0 even with jump target 0xABCD");
+        check(16'h0000, 16'h0000, 1'b0, "reset priority");
 
-        // ----------------------------------------------------------
-        // Deterministic pseudo-random tests.
-        // ----------------------------------------------------------
+        // Deterministic random controls.
         seed = 32'hC0FFEE;
-        exp_instr_hold = 16'h0000;
-        repeat (300) begin
-            rst = 1'b0;
+        rst = 1'b0;
+        repeat (500) begin
+            logic [15:0] pc_before;
+            logic [15:0] exp_pc;
             fetch_enable = $unsigned($random(seed)) & 1'b1;
             pc_next_sel = $unsigned($random(seed)) & 2'h3;
             branch_offset_sext = $unsigned($random(seed)) & 16'hFFFF;
@@ -248,36 +200,12 @@ module tb_fetch_unit;
                     2'b11: exp_pc = ret_target;
                     default: exp_pc = pc_before + 16'h0001;
                 endcase
-                exp_instr_hold = instruction_in;
             end else begin
                 exp_pc = pc_before;
             end
-            exp_instr = exp_instr_hold;
-            exp_valid = fetch_enable;
-
-            #1;
-            if (pc !== exp_pc) begin
-                fail_count = fail_count + 1;
-                $display("FAIL random fe=%b sel=%h pc=%04h off=%04h reg=%04h ret=%04h  exp_pc=%04h act_pc=%04h",
-                         fetch_enable, pc_next_sel, pc_before, branch_offset_sext, reg_jump_target, ret_target,
-                         exp_pc, pc);
-            end
-            else if (instruction !== exp_instr) begin
-                fail_count = fail_count + 1;
-                $display("FAIL random  exp_instr=%04h act_instr=%04h", exp_instr, instruction);
-            end
-            else if (fetch_valid !== exp_valid) begin
-                fail_count = fail_count + 1;
-                $display("FAIL random  exp_valid=%b act_valid=%b", exp_valid, fetch_valid);
-            end
-            else begin
-                pass_count = pass_count + 1;
-            end
+            check(exp_pc, instruction_in, fetch_enable, "random");
         end
 
-        // ----------------------------------------------------------
-        // Final summary.
-        // ----------------------------------------------------------
         $display("---------------------------------------------");
         $display("Fetch unit verification summary");
         $display("---------------------------------------------");

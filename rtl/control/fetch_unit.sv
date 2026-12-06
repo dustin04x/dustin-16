@@ -11,6 +11,21 @@ module dustin16_fetch_unit (
     output logic [15:0] instruction,
     output logic        fetch_valid
 );
+    // ------------------------------------------------------------------
+    // Single-cycle fetch stage.
+    //
+    // The program counter is the only state in this unit. The instruction
+    // word is read combinationally from instruction memory (address = PC),
+    // so `instruction` always belongs to the address currently in `pc`.
+    // This is required for coherent PC-relative control flow: the branch
+    // base and the CALL link address are both derived from the PC of the
+    // instruction being executed in the same cycle.
+    //
+    // An earlier version registered the instruction word. That introduced
+    // a one-instruction decoupling between PC and instruction, which made
+    // taken branches execute the fall-through word. It was replaced here
+    // rather than papered over in the top level.
+    // ------------------------------------------------------------------
     logic [15:0] pc_internal;
     logic [15:0] next_pc_val;
 
@@ -31,17 +46,7 @@ module dustin16_fetch_unit (
         .next_pc(next_pc_val)
     );
 
-    assign pc = pc_internal;
-
-    always_ff @(posedge clk) begin
-        if (rst) begin
-            instruction <= 16'h0000;
-            fetch_valid <= 1'b0;
-        end else if (fetch_enable) begin
-            instruction <= instruction_in;
-            fetch_valid <= 1'b1;
-        end else begin
-            fetch_valid <= 1'b0;
-        end
-    end
+    assign pc          = pc_internal;
+    assign instruction = instruction_in;
+    assign fetch_valid = fetch_enable && ~rst;
 endmodule
