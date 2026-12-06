@@ -1,9 +1,9 @@
 # DUSTIN-16 Instruction Set Architecture (ISA) v0.1
 
-**Status:** Specification only. No decoder, program counter, or memory is implemented yet.  
+**Status:** Specification partially implemented. Instruction decoder, immediate generator, branch unit, control unit, program counter, PC incrementer, next-PC selection, and fetch unit are implemented in RTL (`rtl/control/`). Data memory and full CPU integration remain planned.
 **Compatible with:** `dustin16_alu_16bit`, `dustin16_register_file` (commit `c820bd6`).
 
-This document is the authoritative instruction set specification for DUSTIN-16. It defines the programmer-visible model: registers, instruction encoding, memory model, program counter, flags, and the mapping of each instruction to the existing ALU and register-file hardware. A later milestone implements the instruction decoder, PC, and control unit from this spec.
+This document is the authoritative instruction set specification for DUSTIN-16. It defines the programmer-visible model: registers, instruction encoding, memory model, program counter, flags, and the mapping of each instruction to the existing ALU and register-file hardware. The instruction decoder, PC, and control unit are implemented from this spec in `rtl/control/`.
 
 ---
 
@@ -328,7 +328,7 @@ Expected output: all checks pass, no errors.
 | `docs/images/isa-instruction-formats.svg` | Rendered diagram of the formats |
 | `scripts/validate_isa.py` | Machine-readable validation of the ISA spec |
 
-No RTL is modified. No decoder, PC, or memory is implemented in this milestone.
+The decoder, PC, and control path are implemented in `rtl/control/`. No data memory or instruction RAM is implemented in this milestone.
 
 ## 11. Roadmap
 
@@ -338,7 +338,8 @@ No RTL is modified. No decoder, PC, or memory is implemented in this milestone.
 | M2: Hierarchical 16-bit adder | Done |
 | M3: 16-bit ALU | Done |
 | M4: 16×16 register file | Done |
-| M5: ISA specification v0.1 | This document |
-| M6: Instruction decoder + program counter | Planned |
+| M5: ISA specification v0.1 | Done |
+| M6A: Instruction decoder + control path | Done |
+| M6B: Program counter & instruction fetch | Done |
 | M7: Memory interface (LOAD/STORE) | Planned |
 | M8: CPU integration + system testbench | Planned |

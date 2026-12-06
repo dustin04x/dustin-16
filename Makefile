@@ -166,53 +166,60 @@ diagram-regfile:
 RTL_CONTROL  = rtl/control/instruction_decoder.sv rtl/control/immediate_generator.sv \
                rtl/control/branch_unit.sv rtl/control/control_unit.sv
 
-# Instruction decoder.
-SIM_OUT_DECODER    = $(BUILD)/instruction_decoder.out
-TB_DECODER         = sim/tb_instruction_decoder.sv
+# PC / fetch unit targets.
+RTL_PC  = rtl/control/pc_incrementer.sv rtl/control/program_counter.sv \
+          rtl/control/next_pc.sv rtl/control/fetch_unit.sv
 
-sim-decoder:
+# Program counter.
+SIM_OUT_PC    = $(BUILD)/program_counter.out
+TB_PC         = sim/tb_program_counter.sv
+
+sim-pc:
 	mkdir -p $(BUILD)
-	$(IVERILOG) -g2012 -o $(SIM_OUT_DECODER) $(RTL_CONTROL) $(TB_DECODER)
-	$(VVP) $(SIM_OUT_DECODER)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_PC) $(RTL_PC) $(TB_PC)
+	$(VVP) $(SIM_OUT_PC)
 
-test-decoder: sim-decoder
-	@echo "Verification complete: instruction decoder test finished."
+test-pc: sim-pc
+	@echo "Verification complete: program counter test finished."
 
-# Immediate generator.
-SIM_OUT_IMMEDIATE    = $(BUILD)/immediate_generator.out
-TB_IMMEDIATE         = sim/tb_immediate_generator.sv
+# PC incrementer.
+SIM_OUT_PC_INC    = $(BUILD)/pc_incrementer.out
+TB_PC_INC         = sim/tb_pc_incrementer.sv
 
-sim-immediate:
+sim-pc-incrementer:
 	mkdir -p $(BUILD)
-	$(IVERILOG) -g2012 -o $(SIM_OUT_IMMEDIATE) $(RTL_CONTROL) $(TB_IMMEDIATE)
-	$(VVP) $(SIM_OUT_IMMEDIATE)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_PC_INC) $(RTL_PC) $(TB_PC_INC)
+	$(VVP) $(SIM_OUT_PC_INC)
 
-test-immediate: sim-immediate
-	@echo "Verification complete: immediate generator test finished."
+test-pc-incrementer: sim-pc-incrementer
+	@echo "Verification complete: PC incrementer test finished."
 
-# Branch unit.
-SIM_OUT_BRANCH    = $(BUILD)/branch_unit.out
-TB_BRANCH         = sim/tb_branch_unit.sv
+# Next-PC selection.
+SIM_OUT_NEXT_PC    = $(BUILD)/next_pc.out
+TB_NEXT_PC         = sim/tb_next_pc.sv
 
-sim-branch:
+sim-next-pc:
 	mkdir -p $(BUILD)
-	$(IVERILOG) -g2012 -o $(SIM_OUT_BRANCH) $(RTL_CONTROL) $(TB_BRANCH)
-	$(VVP) $(SIM_OUT_BRANCH)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_NEXT_PC) $(RTL_PC) $(TB_NEXT_PC)
+	$(VVP) $(SIM_OUT_NEXT_PC)
 
-test-branch: sim-branch
-	@echo "Verification complete: branch unit test finished."
+test-next-pc: sim-next-pc
+	@echo "Verification complete: next-PC selection test finished."
 
-# Control unit.
-SIM_OUT_CONTROL    = $(BUILD)/control_unit.out
-TB_CONTROL         = sim/tb_control_unit.sv
+# Fetch unit.
+SIM_OUT_FETCH    = $(BUILD)/fetch_unit.out
+TB_FETCH         = sim/tb_fetch_unit.sv
 
-sim-control:
+sim-fetch:
 	mkdir -p $(BUILD)
-	$(IVERILOG) -g2012 -o $(SIM_OUT_CONTROL) $(RTL_CONTROL) $(TB_CONTROL)
-	$(VVP) $(SIM_OUT_CONTROL)
+	$(IVERILOG) -g2012 -o $(SIM_OUT_FETCH) $(RTL_PC) $(TB_FETCH)
+	$(VVP) $(SIM_OUT_FETCH)
 
-test-control: sim-control
-	@echo "Verification complete: control unit test finished."
+test-fetch: sim-fetch
+	@echo "Verification complete: fetch unit test finished."
+
+# Run all PC/fetch tests together.
+test-fetch-all: test-pc test-pc-incrementer test-next-pc test-fetch
 
 # Run all control unit tests together.
 test-control-all: test-decoder test-immediate test-branch test-control
@@ -253,4 +260,4 @@ images: diagram-adder4 sim-adder4 diagram-regfile diagram-isa
 
 # Mark every target above as "phony" so make always runs them, even if a
 # file or directory happens to share the same name.
-.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile sim-decoder test-decoder sim-immediate test-immediate sim-branch test-branch sim-control test-control test-control-all validate-isa diagram-isa
+.PHONY: all sim-adder4 test-adder4 wave-adder4 diagram-adder4 clean wave-svg images sim-adder16 test-adder16 wave-adder16 sim-alu16 test-alu16 wave-alu16 sim-regfile test-regfile wave-regfile diagram-regfile sim-decoder test-decoder sim-immediate test-immediate sim-branch test-branch sim-control test-control test-control-all sim-pc test-pc sim-pc-incrementer test-pc-incrementer sim-next-pc test-next-pc sim-fetch test-fetch test-fetch-all validate-isa diagram-isa

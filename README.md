@@ -16,8 +16,8 @@ This repository currently contains verified arithmetic building blocks: a 4-bit 
 
 | Category      | Items                                                                                           |
 |---------------|--------------------------------------------------------------------------------------------------|
-| **Implemented** | `dustin16_full_adder` (1-bit full adder, `rtl/alu/full_adder.sv`)<br>`dustin16_adder_4bit` (4-bit ripple-carry adder, `rtl/alu/adder_4bit.sv`, internal `carry[2:0]`, `carry_in` at bit 0, `carry_out` from bit 3)<br>`dustin16_adder_16bit` (16-bit ripple-carry adder, `rtl/alu/adder_16bit.sv`, four `dustin16_adder_4bit` blocks chained via `carry[3:0]`)<br>`dustin16_alu_16bit` (16-bit ALU, `rtl/alu/alu_16bit.sv`, ADD/SUB/AND/OR/XOR/NOT via one `dustin16_adder_16bit` + logical units)<br>`dustin16_register_file` (16×16-bit register file, `rtl/registers/register_file_16bit.sv`, sync active-high reset, `write_enable`, dual async read ports, reg 0 writable)<br>`dustin16_instruction_decoder` (opcode/field/classification decode, `rtl/control/instruction_decoder.sv`)<br>`dustin16_immediate_generator` (4-way immediate sign/zero extension, `rtl/control/immediate_generator.sv`)<br>`dustin16_branch_unit` (9 branch conditions + reserved detection, `rtl/control/branch_unit.sv`)<br>`dustin16_control_unit` (control signals, PC mux, link write, halt, `rtl/control/control_unit.sv`)<br>Self-checking testbenches (`sim/tb_full_adder.sv`, `sim/tb_adder_4bit.sv`, `sim/tb_adder_16bit.sv`, `sim/tb_alu_16bit.sv`, `sim/tb_register_file_16bit.sv`, `sim/tb_instruction_decoder.sv`, `sim/tb_immediate_generator.sv`, `sim/tb_branch_unit.sv`, `sim/tb_control_unit.sv`)<br>VCD waveform outputs (`build/adder_4bit.vcd`, `build/adder_16bit.vcd`, `build/alu_16bit.vcd`, `build/register_file_16bit.vcd`, `build/instruction_decoder.vcd`, `build/immediate_generator.vcd`, `build/branch_unit.vcd`, `build/control_unit.vcd`)<br>Architectural block diagrams, ripple-carry flow diagram, ALU block diagram, register file block diagram, ISA diagrams (instruction formats, opcode map, register map, memory addressing, flags/conditions, execution flow, datapath), Yosys gate-level schematics, static timing diagram SVG |
-| **Planned**   | Program counter & sequential fetch<br>Memory interface<br>Full CPU integration & system-level testbench |
+| **Implemented** | `dustin16_full_adder` (1-bit full adder, `rtl/alu/full_adder.sv`)<br>`dustin16_adder_4bit` (4-bit ripple-carry adder, `rtl/alu/adder_4bit.sv`, internal `carry[2:0]`, `carry_in` at bit 0, `carry_out` from bit 3)<br>`dustin16_adder_16bit` (16-bit ripple-carry adder, `rtl/alu/adder_16bit.sv`, four `dustin16_adder_4bit` blocks chained via `carry[3:0]`)<br>`dustin16_alu_16bit` (16-bit ALU, `rtl/alu/alu_16bit.sv`, ADD/SUB/AND/OR/XOR/NOT via one `dustin16_adder_16bit` + logical units)<br>`dustin16_register_file` (16×16-bit register file, `rtl/registers/register_file_16bit.sv`, sync active-high reset, `write_enable`, dual async read ports, reg 0 writable)<br>`dustin16_instruction_decoder` (opcode/field/classification decode, `rtl/control/instruction_decoder.sv`)<br>`dustin16_immediate_generator` (4-way immediate sign/zero extension, `rtl/control/immediate_generator.sv`)<br>`dustin16_branch_unit` (9 branch conditions + reserved detection, `rtl/control/branch_unit.sv`)<br>`dustin16_control_unit` (control signals, PC mux, link write, halt, `rtl/control/control_unit.sv`)<br>`dustin16_pc_incrementer` (combinational PC + 1, `rtl/control/pc_incrementer.sv`)<br>`dustin16_program_counter` (16-bit PC, sync active-high reset, write enable, `rtl/control/program_counter.sv`)<br>`dustin16_next_pc` (next-PC selection: sequential/branch/jump/return, `rtl/control/next_pc.sv`)<br>`dustin16_fetch_unit` (fetch unit integrating PC, next-PC, instruction memory interface, `rtl/control/fetch_unit.sv`)<br>Self-checking testbenches (`sim/tb_full_adder.sv`, `sim/tb_adder_4bit.sv`, `sim/tb_adder_16bit.sv`, `sim/tb_alu_16bit.sv`, `sim/tb_register_file_16bit.sv`, `sim/tb_instruction_decoder.sv`, `sim/tb_immediate_generator.sv`, `sim/tb_branch_unit.sv`, `sim/tb_control_unit.sv`, `sim/tb_program_counter.sv`, `sim/tb_pc_incrementer.sv`, `sim/tb_next_pc.sv`, `sim/tb_fetch_unit.sv`)<br>VCD waveform outputs (`build/adder_4bit.vcd`, `build/adder_16bit.vcd`, `build/alu_16bit.vcd`, `build/register_file_16bit.vcd`, `build/instruction_decoder.vcd`, `build/immediate_generator.vcd`, `build/branch_unit.vcd`, `build/control_unit.vcd`, `build/program_counter.vcd`, `build/pc_incrementer.vcd`, `build/next_pc.vcd`, `build/fetch_unit.vcd`)<br>Architectural block diagrams, ripple-carry flow diagram, ALU block diagram, register file block diagram, ISA diagrams (instruction formats, opcode map, register map, memory addressing, flags/conditions, execution flow, datapath), PC/fetch architecture diagram, Yosys gate-level schematics, static timing diagram SVG |
+| **Planned**   | Memory interface (instruction/data RAM, LOAD/STORE)<br>Full CPU integration & system-level testbench |
 
 > **Note:** The 4-bit adder is a *building block*, not the completed CPU. No CPU-level features (registers, instruction set, control flow) exist yet.
 
@@ -326,6 +326,79 @@ The VCD files (`build/instruction_decoder.vcd`, `build/immediate_generator.vcd`,
 
 ---
 
+## Program Counter & Instruction Fetch
+
+The PC & fetch unit (`rtl/control/`) implements the program counter and instruction fetch stage of the DUSTIN-16 CPU.
+
+### Program Counter (`dustin16_program_counter`)
+
+16-bit PC register with:
+- **Clock** input (`clk`)
+- **Synchronous active-high reset** (`rst`) — resets PC to `16'h0000`
+- **Write enable** (`write_enable`) — when 0, PC holds its current value
+- **Next-PC input** (`next_pc` [15:0])
+- **PC output** (`pc` [15:0])
+
+### PC Incrementer (`dustin16_pc_incrementer`)
+
+Combinational 16-bit incrementer:
+- **Input:** `pc` [15:0]
+- **Output:** `pc_plus1` [15:0] = `pc + 1`
+- Correct 16-bit wraparound (`0xFFFF` → `0x0000`)
+- No sequential state
+
+### Next-PC Selection (`dustin16_next_pc`)
+
+Combinational next-PC mux driven by `pc_next_sel` from the control unit:
+
+| `pc_next_sel` | Operation | Source |
+|---|---|---|
+| `00` | Sequential | `pc + 1` |
+| `01` | Branch | `pc + sext(offset8)` |
+| `10` | Register jump | `reg_jump_target` |
+| `11` | Return | `ret_target` (R15) |
+
+Unknown/reserved encodings default to sequential (PC + 1). Branch target = `PC + sext(offset8)`, where PC is the address of the branch instruction itself (not PC+1).
+
+### Fetch Unit (`dustin16_fetch_unit)
+
+Integrates the PC, incrementer, and next-PC mux into a fetch stage:
+
+- **Outputs current PC** as the instruction-memory address (`pc`)
+- **Accepts instruction** from instruction memory (`instruction_in` [15:0])
+- **Exposes fetched instruction** (`instruction` [15:0], registered)
+- **Fetch valid** (`fetch_valid`) — asserted when `fetch_enable` is high
+- **Fetch enable** (`fetch_enable`) — gates PC advancement and instruction capture
+- Reset clears PC to 0 and `fetch_valid` to 0
+
+The instruction-memory interface is intentionally separate from the fetch logic — no instruction RAM is implemented in this milestone. A future RAM/ROM module can connect to `pc` (address) and `instruction_in` (data) without redesigning the fetch unit.
+
+![PC & fetch architecture](docs/images/pc-fetch-architecture.svg)
+
+*Fetch unit: PC register → next-PC mux → PC (instruction memory address). Instruction memory responds with `instruction_in`, captured into the registered `instruction` output when `fetch_enable` is asserted. Control signals (`pc_next_sel`, branch offset, jump target, return target) come from the control unit.*
+
+### Verification
+
+| Module | Tests | Passed | Failed |
+|--------|-------|--------|--------|
+| `dustin16_pc_incrementer` | 507 | 507 | 0 |
+| `dustin16_program_counter` | 209 | 209 | 0 |
+| `dustin16_next_pc` | 515 | 515 | 0 |
+| `dustin16_fetch_unit` | 316 | 316 | 0 |
+
+```
+---------------------------------------------
+Total PC/fetch tests: 1547
+Total failed: 0
+---------------------------------------------
+```
+
+Directed tests cover: reset to zero, sequential advancement, positive/negative branch offsets, zero offset, branch at address zero, wraparound from 0xFFFF, register jump, RET via R15, CALL target, HALT/hold, reset priority. Plus 1,300+ deterministic pseudo-random tests across all modules.
+
+The VCD files (`build/program_counter.vcd`, `build/pc_incrementer.vcd`, `build/next_pc.vcd`, `build/fetch_unit.vcd`) record all inputs and outputs for interactive GTKWave inspection.
+
+---
+
 DUSTIN-16 now has a formal instruction set specification in `docs/ISA.md`. The ISA is designed to be implementable using only the existing verified hardware — the 16-bit ALU and the 16×16-bit register file — with no RTL changes required.
 
 ![ISA instruction execution flow](docs/images/isa-execution-flow.svg)
@@ -517,6 +590,20 @@ Passed: 4056, Failed: 0
 ```
 
 Directed targets cover reset clearing all registers, single/double writes, simultaneous writes, write_enable=0 (no change), register 0 writable, repeated writes to same address, boundary addresses (reg 0 / reg 15), reset-after-populate, plus 2,000 randomized we/addr/data operations with fixed seed `32'hDEADBEEF`.
+
+### Program counter & instruction fetch
+
+The PC testbench (`sim/tb_program_counter.sv`) runs 209 directed tests. The PC incrementer testbench (`sim/tb_pc_incrementer.sv`) runs 507 directed tests (every 4-bit nibble boundary plus random). The next-PC testbench (`sim/tb_next_pc.sv`) runs 515 directed tests. The fetch unit testbench (`sim/tb_fetch_unit.sv`) runs 316 directed tests.
+
+```
+---------------------------------------------
+Total PC/fetch tests: 1547
+Total passed:       1547
+Total failed:         0
+---------------------------------------------
+```
+
+Directed targets cover reset to zero, sequential advancement, positive/negative branch offsets, zero offset, branch at address zero, wraparound from `0xFFFF`, register jump, RET via R15, CALL target, HALT/hold, reset priority over enable, plus random variation across all modules.
 
 ---
 ## Project Structure
