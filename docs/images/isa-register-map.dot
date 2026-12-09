@@ -1,33 +1,43 @@
 digraph isa_register_map {
   graph [bgcolor="#0d1117",
-         rankdir=TB, labelloc="t", fontsize=20, fontname="Helvetica,Arial,sans-serif",
-         nodesep=0.3, ranksep=0.6, splines=true, pad=0.5,
-         fontcolor="#c9d1d9",
-         label="DUSTIN-16 ISA — Register Map (16 × 16-bit registers, 4-bit IDs)\nR0 is writable (no hardwired-zero register)"];
-  node  [shape=box, style="filled", fontname="Helvetica,Arial,sans-serif", fontsize=12, penwidth=1.4];
-  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="Helvetica,Arial,sans-serif", fontsize=9, arrowsize=0.6];
+         rankdir=TB, labelloc="t", fontsize=22, fontname="JetBrains Mono,Helvetica,Arial,sans-serif",
+         nodesep=0.35, ranksep=0.7, splines=true, pad=0.6,
+         fontcolor="#e6edf3",
+         label="DUSTIN-16 ISA — Register Map\n16 × 16-bit General-Purpose Registers (R0–R15)\nR0 is writable — no hardwired-zero register"];
+
+  node  [shape=box, style="filled,rounded", fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=11, penwidth=1.5];
+  edge  [color="#484f58", fontcolor="#58a6ff", fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=10, arrowsize=0.6];
+
+  /* ---- Legend ---- */
+  legend [shape=none, margin=0, label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#161b22" color="#30363d">
+      <tr><td bgcolor="#238636" color="#ffffff"><b>Legend</b></td></tr>
+      <tr><td bgcolor="#161b22" color="#e6edf3" align="left"><font point-size="10">General Purpose (R0–R13)</font></td></tr>
+      <tr><td bgcolor="#238636" color="#ffffff" align="left"><font point-size="10">R14 = SP (stack pointer, software convention)</font></td></tr>
+      <tr><td bgcolor="#d29922" color="#ffffff" align="left"><font point-size="10">R15 = LR (link register, software convention)</font></td></tr>
+    </table>>];
 
   /* ---- Register file block ---- */
   subgraph cluster_rf {
-    graph [label="Register File (dustin16_register_file)", fontname="Helvetica,Arial,sans-serif", fontsize=14,
-           fontcolor="#c9d1d9", color="#58a6ff", style="filled", fillcolor="#161b22", penwidth=1.6];
+    graph [label="Register File (dustin16_register_file)", fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=14,
+           fontcolor="#e6edf3", color="#58a6ff", style="filled,rounded", fillcolor="#161b22", penwidth=2];
 
-    r0  [label="R0\nwritable\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r1  [label="R1\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r2  [label="R2\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r3  [label="R3\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r4  [label="R4\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r5  [label="R5\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r6  [label="R6\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r7  [label="R7\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r8  [label="R8\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r9  [label="R9\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r10 [label="R10\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r11 [label="R11\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r12 [label="R12\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r13 [label="R13\n(GP)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-    r14 [label="R14\nsp (software convention)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
-    r15 [label="R15\nlr / ra (software convention)", fillcolor="#2c3e50", fontcolor="#ffd33d", color="#ffd33d"];
+    r0  [label="R0  (id=0x0)\nGP • writable", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r1  [label="R1  (id=0x1)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r2  [label="R2  (id=0x2)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r3  [label="R3  (id=0x3)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r4  [label="R4  (id=0x4)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r5  [label="R5  (id=0x5)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r6  [label="R6  (id=0x6)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r7  [label="R7  (id=0x7)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r8  [label="R8  (id=0x8)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r9  [label="R9  (id=0x9)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r10 [label="R10 (id=0xA)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r11 [label="R11 (id=0xB)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r12 [label="R12 (id=0xC)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r13 [label="R13 (id=0xD)\nGP", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+    r14 [label="R14 (id=0xE)\nSP — Stack Pointer", fillcolor="#238636", fontcolor="#ffffff", color="#2ea043", penwidth=2];
+    r15 [label="R15 (id=0xF)\nLR — Link Register", fillcolor="#d29922", fontcolor="#ffffff", color="#e3b341", penwidth=2];
 
     { rank=same; r0; r1; r2; r3; }
     { rank=same; r4; r5; r6; r7; }
@@ -36,14 +46,24 @@ digraph isa_register_map {
   }
 
   /* ---- PC separate ---- */
-  pc [shape=cylinder, label="Program Counter (PC)\n16-bit • reset 0x0000 • +1 word/instr\nNOT a general-purpose register",
-      fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
+  pc [shape=cylinder, style="filled,rounded", label="Program Counter (PC)\n16-bit • reset 0x0000\n+1 word per instruction\nNOT in register file",
+      fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
 
   /* ---- Flags separate ---- */
-  flags [shape=box, label="Status Flags\nZ • N • C • V\n(held outside register file)", 
-         fillcolor="#2c3e50", fontcolor="#ffd33d", color="#ffd33d", penwidth=1.6];
+  flags [shape=box, style="filled,rounded", label="Status Flags\nZ • N • C • V\n(held outside register file)",
+         fillcolor="#2c3e50", fontcolor="#d29922", color="#d29922", penwidth=2];
 
   /* ---- Ports annotation ---- */
-  ports [shape=none, fontname="Helvetica,Arial,sans-serif", fontsize=11, fontcolor="#c9d1d9",
-         label="Ports:  2 async read  (read_addr_a, read_addr_b)   |   1 sync write  (write_enable, write_addr, write_data)"];
+  ports [shape=none, fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=10, fontcolor="#8b949e",
+         label="Ports:  2 async read ports  (read_addr_a, read_addr_b)   |   1 sync write port  (write_enable, write_addr, write_data)"];
+
+  /* ---- Layout hints ---- */
+  { rank=same; pc; flags; }
+  { rank=same; r0; r1; r2; r3; }
+  { rank=same; r4; r5; r6; r7; }
+  { rank=same; r8; r9; r10; r11; }
+  { rank=same; r12; r13; r14; r15; }
+
+  /* Invisible edges for layout */
+  r0 -> r1 -> r2 -> r3 -> r4 -> r5 -> r6 -> r7 -> r8 -> r9 -> r10 -> r11 -> r12 -> r13 -> r14 -> r15 [style=invis];
 }

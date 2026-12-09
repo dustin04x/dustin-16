@@ -1,36 +1,66 @@
 digraph isa_memory_addressing {
   graph [bgcolor="#0d1117",
-         rankdir=LR, labelloc="t", fontsize=19, fontname="Helvetica,Arial,sans-serif",
-         nodesep=0.7, ranksep=1.1, splines=true, pad=0.6,
-         fontcolor="#c9d1d9",
-         label="DUSTIN-16 ISA — Memory Addressing (word-addressable, 16-bit words)"];
-  node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
-         fontname="Helvetica,Arial,sans-serif", fontsize=12, penwidth=1.4];
-  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="Helvetica,Arial,sans-serif", fontsize=10, arrowsize=0.7];
+         rankdir=LR, labelloc="t", fontsize=22, fontname="JetBrains Mono,Helvetica,Arial,sans-serif",
+         nodesep=0.8, ranksep=1.2, splines=true, pad=0.7,
+         fontcolor="#e6edf3",
+         label="DUSTIN-16 ISA — Memory Addressing Modes\nWord-addressable 16-bit memory • 65,536 words (128 KB) • All accesses word-aligned"];
+
+  node  [shape=box, style="filled,rounded", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d",
+         fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=11, penwidth=1.5];
+  edge  [color="#484f58", fontcolor="#58a6ff", fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=10, arrowsize=0.7];
+
+  /* ---- Legend ---- */
+  legend [shape=none, margin=0, label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#161b22" color="#30363d">
+      <tr><td bgcolor="#238636" color="#ffffff"><b>Addressing Modes</b></td></tr>
+      <tr><td bgcolor="#161b22" color="#ffd33d" align="left"><font point-size="10">Base register (Rs1)</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#ff7b72" align="left"><font point-size="10">8-bit signed offset (−128..+127 words)</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#3fb950" align="left"><font point-size="10">12-bit absolute address (0..4095)</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#a5d6ff" align="left"><font point-size="10">Data register (Rd / Rs2)</font></td></tr>
+    </table>>];
 
   /* ---- Inputs ---- */
-  base [label="Base register\n(e.g. R2, sp)", fillcolor="#161b22", fontcolor="#ffd33d", color="#ffd33d"];
-  off  [label="Offset4\n[3:0] signed\n−8 .. +7 words", fillcolor="#161b22", fontcolor="#ff7b72", color="#ff7b72"];
-  reg  [label="Register\n(Rd / Rs)", fillcolor="#161b22", fontcolor="#3fb950", color="#3fb950"];
+  base [label="Base Register (rs1)\nR0–R15\n(e.g. R2, R14=SP)", fillcolor="#161b22", fontcolor="#ffd33d", color="#d29922", penwidth=2];
+  off  [label="Offset8\nimm8[7:0] signed\n−128 .. +127 words", fillcolor="#161b22", fontcolor="#ff7b72", color="#ff7b72", penwidth=2];
+  addr12 [label="Absolute Addr12\naddr12[11:0]\n0x0000 .. 0x0FFF", fillcolor="#161b22", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+  reg  [label="Data Register\nLOAD: rd  |  STORE: rs2", fillcolor="#161b22", fontcolor="#a5d6ff", color="#58a6ff", penwidth=2];
 
   /* ---- Effective address computation ---- */
-  add [shape=box, style="filled,rounded", label="Effective Address\nEA = base + sext(offset4)", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
+  add [shape=box, style="filled,rounded", label="Effective Address\nEA = base + sext(offset8)\n16-bit result",
+       fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
 
   /* ---- Memory ---- */
-  mem [shape=cylinder, label="Data Memory\n65,536 words × 16 bits\n0x0000 .. 0xFFFF", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d", penwidth=1.6];
+  mem [shape=cylinder, style="filled", label="Data Memory\n65,536 words × 16 bits\n0x0000 .. 0xFFFF\nword-aligned only",
+       fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d", penwidth=2];
 
   /* ---- Data ---- */
-  data_in  [shape=parallelogram, label="Write data\n(from Rs)", fillcolor="#161b22", fontcolor="#ffd33d", color="#ffd33d"];
-  data_out [shape=parallelogram, label="Read data\n(to Rd)", fillcolor="#161b22", fontcolor="#3fb950", color="#3fb950"];
+  data_in  [shape=parallelogram, style="filled", label="Write Data\n(from rs2)", fillcolor="#161b22", fontcolor="#ffd33d", color="#d29922"];
+  data_out [shape=parallelogram, style="filled", label="Read Data\n(to rd)", fillcolor="#161b22", fontcolor="#3fb950", color="#2ea043"];
 
   /* ---- Connections ---- */
-  base -> add [label="base"];
-  off  -> add [label="offset4"];
-  add  -> mem [label="EA\n(word address)"];
-  reg  -> data_in;
-  data_out -> reg;
+  base -> add [label="base (16-bit)"];
+  off  -> add [label="offset8 (sign-ext)"];
+  addr12 -> add [label="addr12 (zero-ext)", style=dashed];
+  add  -> mem [label="EA (word address)", penwidth=2];
+  reg  -> data_in [label="rs2 / rd"];
+  data_out -> reg [label="rd (LOAD)"];
 
   /* ---- Annotation ---- */
-  note [shape=none, fontname="Helvetica,Arial,sans-serif", fontsize=11, fontcolor="#c9d1d9",
-        label="LOAD  Rd, base, off   →   mem[EA] → Rd\nSTORE Rs, base, off   →   Rs → mem[EA]\nAll accesses word-aligned — no byte addressing in v0.1"];
+  note [shape=none, fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=10, fontcolor="#8b949e",
+        label=<
+          <table border="0" cellborder="0" cellspacing="0">
+            <tr><td align="left"><b>LOAD  rd, [rs1 + imm8]</b></td></tr>
+            <tr><td align="left">    EA = rs1 + sign_ext(imm8)</td></tr>
+            <tr><td align="left">    rd = mem[EA]</td></tr>
+            <tr><td align="left"><b>STORE rs2, [rs1 + imm8]</b></td></tr>
+            <tr><td align="left">    EA = rs1 + sign_ext(imm8)</td></tr>
+            <tr><td align="left">    mem[EA] = rs2</td></tr>
+            <tr><td align="left"><b>LOADI rd, addr12</b></td></tr>
+            <tr><td align="left">    rd = mem[zero_ext(addr12)]</td></tr>
+            <tr><td align="left"><b>STOREI rs2, addr12</b></td></tr>
+            <tr><td align="left">    mem[zero_ext(addr12)] = rs2</td></tr>
+          </table>>];
+
+  /* Layout */
+  { rank=same; base; off; addr12; reg; }
 }

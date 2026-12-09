@@ -1,57 +1,94 @@
 digraph isa_datapath {
   graph [bgcolor="#0d1117",
-         rankdir=TB, labelloc="t", fontsize=19, fontname="Helvetica,Arial,sans-serif",
-         nodesep=0.5, ranksep=0.9, splines=true, pad=0.6,
-         fontcolor="#c9d1d9",
-         label="DUSTIN-16 ISA — Datapath Relationship\nInstruction → Control → Register File / ALU / PC / Memory (future)\nNo RTL changes needed — all blocks already verified"];
-  node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
-         fontname="Helvetica,Arial,sans-serif", fontsize=11, penwidth=1.4];
-  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="Helvetica,Arial,sans-serif", fontsize=9, arrowsize=0.6];
+         rankdir=TB, labelloc="t", fontsize=22, fontname="JetBrains Mono,Helvetica,Arial,sans-serif",
+         nodesep=0.6, ranksep=1.0, splines=true, pad=0.7,
+         fontcolor="#e6edf3",
+         label="DUSTIN-16 ISA — Complete Datapath\nInstruction → Control → Register File / ALU / PC / Memory\nAll RTL blocks implemented and verified in dustin16_cpu"];
+
+  node  [shape=box, style="filled,rounded", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d",
+         fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=11, penwidth=1.5];
+  edge  [color="#484f58", fontcolor="#58a6ff", fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=10, arrowsize=0.6];
+
+  /* ---- Legend ---- */
+  legend [shape=none, margin=0, label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#161b22" color="#30363d">
+      <tr><td bgcolor="#238636" color="#ffffff"><b>Module Colors</b></td></tr>
+      <tr><td bgcolor="#161b22" color="#58a6ff" align="left"><font point-size="10">Control / PC units</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#e6edf3" align="left"><font point-size="10">Register File / Memory</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#a5d6ff" align="left"><font point-size="10">ALU / Flags</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#d29922" align="left"><font point-size="10">Interface signals</font></td></tr>
+    </table>>];
 
   /* ---- Top row: instruction fetch ---- */
-  imem [shape=parallelogram, label="Instruction Memory\n(16-bit words, future)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-  ir   [shape=box, label="Instruction Register\n16-bit word", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-  ctrl [shape=box, style="filled,rounded", label="Control Unit\ndecodes opcode\n→ write enables, ALU sel,\nflag enables, PC mux", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
+  imem [shape=parallelogram, style="filled", label="Instruction Memory\n16-bit words\n(combinational read)", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+  ir   [label="Instruction Register\nIR[15:0]", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+  ctrl [label="Control Unit\n(dustin16_control_unit)\ndecodes opcode[15:12]\n→ reg_write, alu_op[2:0]\nmem_rw, flag_en, pc_mux_sel\nbranch_en, write_data_sel",
+        fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
 
   /* ---- Middle row: datapath ---- */
   subgraph cluster_rf {
-    graph [label="Register File (dustin16_register_file)", fontname="Helvetica,Arial,sans-serif", fontsize=12,
-           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
-    rf [label="16 × 16-bit regs\nR0–R15\n2 async reads / 1 sync write", style="filled", fillcolor="#161b22"];
+    graph [label="Register File (dustin16_register_file)", fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=12,
+           fontcolor="#e6edf3", color="#30363d", style="filled,rounded", fillcolor="#0d1117", penwidth=1.5];
+    rf [label="16 × 16-bit registers R0–R15\n2 async read ports (rs1, rs2/rd)\n1 sync write port (rd)\nread-during-write = old value",
+        style="filled", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
   }
 
   subgraph cluster_alu {
-    graph [label="ALU (dustin16_alu_16bit)", fontname="Helvetica,Arial,sans-serif", fontsize=12,
-           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
-    alu [label="a, b, alu_op[2:0]\n→ result, zero, negative,\ncarry_out, overflow", style="filled", fillcolor="#161b22"];
+    graph [label="ALU (dustin16_alu_16bit)", fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=12,
+           fontcolor="#e6edf3", color="#30363d", style="filled,rounded", fillcolor="#0d1117", penwidth=1.5];
+    alu [label="a, b, alu_op[2:0]\n→ result[15:0], zero, negative\ncarry_out, overflow\nshared 16-bit adder for ADD/SUB",
+         style="filled", fillcolor="#161b22", fontcolor="#a5d6ff", color="#58a6ff"];
   }
 
-  pc [shape=cylinder, label="Program Counter\n16-bit • reset 0x0000", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
+  pc [shape=cylinder, style="filled", label="Program Counter (dustin16_program_counter)\n16-bit • reset 0x0000\nnext_pc mux: +1 / branch / call / ret",
+      fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
 
   /* ---- Bottom row: flags + memory ---- */
-  flags [shape=box, label="Status Flags\nZ • N • C • V\n(outside reg file)", fillcolor="#2c3e50", fontcolor="#ffd33d", color="#ffd33d", penwidth=1.6];
-  dmem [shape=parallelogram, label="Data Memory\n(16-bit words, future)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
+  flags [shape=box, style="filled,rounded", label="Status Flags\nZ • N • C • V\n(outside reg file, from ALU)\nupdated on flag_en ops",
+         fillcolor="#2c3e50", fontcolor="#d29922", color="#d29922", penwidth=2];
+  dmem [shape=parallelogram, style="filled", label="Data Memory\n16-bit words\n(sync write, async read)\nLOAD/STORE in execute stage",
+        fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+
+  /* ---- Immediate generator ---- */
+  imm [shape=box, style="filled,rounded", label="Immediate Generator\n(dustin16_immediate_generator)\nIR fields → sign/zero-extended\nimm16, offset8, addr12",
+       fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
+
+  /* ---- Branch unit ---- */
+  branch [shape=box, style="filled,rounded", label="Branch Unit\n(dustin16_branch_unit)\nflags + cond[3:0] → branch_taken\ntarget address calc",
+          fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
 
   /* ---- Connections ---- */
-  imem -> ir [label="fetch\n16-bit word"];
+  imem -> ir [label="fetch 16-bit word", penwidth=2];
   ir -> ctrl [label="opcode[15:12]\noperand fields"];
+  ir -> imm [label="immediate fields"];
 
-  ctrl -> rf [label="write_enable\nwrite_addr\nwrite_data"];
-  rf -> alu [label="read_data_a\nread_data_b"];
-  alu -> rf [label="result → write_data"];
+  /* Control to datapath */
+  ctrl -> rf [label="write_enable\nwrite_addr (rd)\nwrite_data_sel"];
+  ctrl -> alu [label="alu_op[2:0]\nflag_en"];
+  ctrl -> pc [label="pc_mux_sel\n(+1/branch/call/ret)"];
+  ctrl -> branch [label="branch_en\ncond[3:0]"];
+  ctrl -> dmem [label="mem_read\nmem_write\naddr_sel"];
+  ctrl -> imm [label="imm_sel"];
 
-  ctrl -> alu [label="alu_op select"];
-  ctrl -> pc [label="PC mux select\n(next / branch / call / ret)"];
-  pc -> imem [label="read address"];
-  pc -> ctrl [label="PC value\n(for CALL return)"];
+  /* Datapath flow */
+  rf -> alu [label="read_data_a (rs1)\nread_data_b (rs2)"];
+  alu -> rf [label="result → write_data_mux", penwidth=2];
+  alu -> flags [label="zero, negative, carry_out, overflow"];
+  flags -> branch [label="Z, N, C, V"];
+  imm -> alu [label="imm16 / offset8", style=dotted];
+  imm -> dmem [label="addr12 (LOADI/STOREI)", style=dotted];
 
-  alu -> flags [label="zero, negative,\ncarry_out, overflow"];
-  flags -> ctrl [label="branch condition test"];
+  /* PC loop */
+  pc -> imem [label="read address", penwidth=2];
+  pc -> ctrl [label="PC value (for CALL return)"];
+  branch -> pc [label="branch_taken\ntarget address", penwidth=2];
 
-  ctrl -> dmem [label="load/store enable\naddress\nwrite_data"];
-  dmem -> ctrl [label="read_data"];
+  /* Memory data */
+  dmem -> rf [label="read_data → write_data_mux", style=dotted];
+  rf -> dmem [label="write_data (rs2)", style=dotted];
 
-  { rank=same; imem; ir; ctrl; }
-  { rank=same; rf; alu; pc; }
+  /* Layout */
+  { rank=same; imem; ir; ctrl; imm; }
+  { rank=same; rf; alu; pc; branch; }
   { rank=same; flags; dmem; }
 }

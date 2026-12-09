@@ -1,36 +1,71 @@
 digraph isa_execution_flow {
   graph [bgcolor="#0d1117",
-         rankdir=LR, labelloc="t", fontsize=19, fontname="Helvetica,Arial,sans-serif",
-         nodesep=0.6, ranksep=1.0, splines=true, pad=0.6,
-         fontcolor="#c9d1d9",
-         label="DUSTIN-16 ISA — Instruction Execution Flow\nEach instruction is one 16-bit word; PC advances +1 word unless a branch/jump/call/ret occurs"];
-  node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
-         fontname="Helvetica,Arial,sans-serif", fontsize=12, penwidth=1.4];
-  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="Helvetica,Arial,sans-serif", fontsize=10, arrowsize=0.7];
+         rankdir=LR, labelloc="t", fontsize=22, fontname="JetBrains Mono,Helvetica,Arial,sans-serif",
+         nodesep=0.7, ranksep=1.1, splines=true, pad=0.7,
+         fontcolor="#e6edf3",
+         label="DUSTIN-16 ISA — Single-Cycle Instruction Execution Flow\nEach instruction is one 16-bit word • PC advances +1 word unless control flow changes it"];
+
+  node  [shape=box, style="filled,rounded", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d",
+         fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=11, penwidth=1.5];
+  edge  [color="#484f58", fontcolor="#58a6ff", fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=10, arrowsize=0.7];
+
+  /* ---- Legend ---- */
+  legend [shape=none, margin=0, label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#161b22" color="#30363d">
+      <tr><td bgcolor="#238636" color="#ffffff"><b>Pipeline Stages</b></td></tr>
+      <tr><td bgcolor="#161b22" color="#58a6ff" align="left"><font point-size="10">FETCH  —  PC → IMEM → IR</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#58a6ff" align="left"><font point-size="10">DECODE —  opcode + fields → control</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#e6edf3" align="left"><font point-size="10">RF READ —  2 async read ports</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#58a6ff" align="left"><font point-size="10">EXECUTE —  ALU / mem / PC update</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#58a6ff" align="left"><font point-size="10">WRITEBACK —  RF write / PC update</font></td></tr>
+    </table>>];
 
   /* ---- Pipeline stages ---- */
-  fetch [shape=box, style="filled,rounded", label="1. FETCH\nPC → instruction memory\nread 16-bit word", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
-  ir [shape=box, style="filled,rounded", label="Instruction Register\n16-bit word", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-  decode [shape=box, style="filled,rounded", label="2. DECODE\nopcode [15:12]\noperand fields\nregister IDs\nimmediate / offset", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
-  regs [shape=box, style="filled,rounded", label="3. REGISTER FILE READ\n2 async read ports\n(read_addr_a, read_addr_b)", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d"];
-  execute [shape=box, style="filled,rounded", label="4. EXECUTE\nALU (alu_op[2:0])\nor memory access\nor PC update", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
-  writeback [shape=box, style="filled,rounded", label="5. WRITEBACK\nregister write\n(sync, write_enable)\nor PC update", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
+  fetch [label="1. FETCH\nPC → instruction memory\ncombinational read\n16-bit word", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
+  ir    [label="Instruction Register\nIR[15:0] = fetched word", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d"];
+  decode [label="2. DECODE\nopcode[15:12]\nrs1[11:8], rs2[7:4], rd[3:0]\nimmediate / offset / address", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
+  regs  [label="3. REGISTER FILE READ\n2 async read ports\nread_addr_a (rs1)\nread_addr_b (rs2 / rd)", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d", penwidth=1.5];
+  execute [label="4. EXECUTE\nALU (alu_op[2:0])\nor memory address calc\nor PC target calc", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
+  writeback [label="5. WRITEBACK\nRF sync write (write_enable)\nor PC update (branch/jump/call/ret)", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
 
   /* ---- PC ---- */
-  pc [shape=cylinder, label="Program Counter\n16-bit • reset 0x0000\n+1 word per instruction", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=1.6];
+  pc [shape=cylinder, style="filled", label="Program Counter (PC)\n16-bit • reset 0x0000\n+1 word per instruction\n(branch/jump/call/ret override)", fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
+
+  /* ---- Control unit ---- */
+  ctrl [shape=box, style="filled,rounded", label="Control Unit\n(dustin16_control_unit)\ndecodes opcode → all control signals\nreg_write, alu_op, mem_rw,\npc_mux_sel, flag_en, branch_en",
+        fillcolor="#2c3e50", fontcolor="#a5d6ff", color="#58a6ff", penwidth=2];
 
   /* ---- Connections ---- */
-  pc -> fetch [label="PC value"];
+  pc -> fetch [label="PC value", penwidth=2];
   fetch -> ir [label="16-bit word"];
   ir -> decode [label="opcode + fields"];
-  decode -> regs [label="reg IDs"];
-  decode -> execute [label="alu_op / control"];
-  regs -> execute [label="read data"];
-  execute -> writeback [label="result"];
-  writeback -> pc [label="next PC\n(+1 or target)"];
-  pc -> fetch [label="next fetch\naddress", style=dashed];
+  decode -> regs [label="reg IDs (rs1, rs2/rd)"];
+  decode -> ctrl [label="opcode[15:12]"];
+  ctrl -> execute [label="alu_op, mem_rw, flag_en"];
+  regs -> execute [label="read_data_a, read_data_b"];
+  execute -> writeback [label="result / mem_addr / target"];
+  writeback -> pc [label="next PC\n(+1 or branch/jump/call/ret target)", penwidth=2];
+  pc -> fetch [label="next fetch address", style=dashed, penwidth=1.5];
+
+  /* Control to stages */
+  ctrl -> regs [label="write_enable, write_addr", style=dotted];
+  ctrl -> writeback [label="write_data_sel", style=dotted];
 
   /* ---- Annotation ---- */
-  note [shape=none, fontname="Helvetica,Arial,sans-serif", fontsize=11, fontcolor="#c9d1d9",
-        label="1 word = 1 addressable memory unit (16 bits)\nPC increments by 1 word sequentially unless control flow changes it"];
+  note [shape=none, fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=10, fontcolor="#8b949e",
+        label=<
+          <table border="0" cellborder="0" cellspacing="0">
+            <tr><td align="left"><b>Key Properties</b></td></tr>
+            <tr><td align="left">• Single-cycle: all 5 stages in 1 clock</td></tr>
+            <tr><td align="left">• PC increments by +1 word sequentially</td></tr>
+            <tr><td align="left">• Control flow: JUMP, CALL, BR, RET</td></tr>
+            <tr><td align="left">• CALL saves PC+1 to R15 (LR)</td></tr>
+            <tr><td align="left">• RET loads PC from R15</td></tr>
+            <tr><td align="left">• No pipeline hazards (single-cycle)</td></tr>
+          </table>>];
+
+  /* Layout */
+  { rank=same; fetch; ir; decode; }
+  { rank=same; regs; execute; writeback; }
+  { rank=same; pc; ctrl; }
 }

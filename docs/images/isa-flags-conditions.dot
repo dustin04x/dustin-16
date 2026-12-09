@@ -1,50 +1,88 @@
 digraph isa_flags_conditions {
   graph [bgcolor="#0d1117",
-         rankdir=TB, labelloc="t", fontsize=19, fontname="Helvetica,Arial,sans-serif",
-         nodesep=0.35, ranksep=0.8, splines=true, pad=0.6,
-         fontcolor="#c9d1d9",
-         label="DUSTIN-16 ISA — Status Flags & Conditional Branches"];
-  node  [shape=box, style="filled", fillcolor="#161b22", fontcolor="#c9d1d9", color="#30363d",
-         fontname="Helvetica,Arial,sans-serif", fontsize=12, penwidth=1.4];
-  edge  [color="#8b949e", fontcolor="#58a6ff", fontname="Helvetica,Arial,sans-serif", fontsize=10, arrowsize=0.7];
+         rankdir=TB, labelloc="t", fontsize=22, fontname="JetBrains Mono,Helvetica,Arial,sans-serif",
+         nodesep=0.4, ranksep=0.9, splines=true, pad=0.7,
+         fontcolor="#e6edf3",
+         label="DUSTIN-16 ISA — Status Flags & Conditional Branch Codes\n4 flags (Z,N,C,V) • 16 condition codes in BR instruction • cond[3:0] field"];
+
+  node  [shape=box, style="filled,rounded", fillcolor="#161b22", fontcolor="#e6edf3", color="#30363d",
+         fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=11, penwidth=1.5];
+  edge  [color="#484f58", fontcolor="#58a6ff", fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=10, arrowsize=0.7];
+
+  /* ---- Legend ---- */
+  legend [shape=none, margin=0, label=<
+    <table border="0" cellborder="1" cellspacing="0" cellpadding="6" bgcolor="#161b22" color="#30363d">
+      <tr><td bgcolor="#238636" color="#ffffff"><b>Flag Colors</b></td></tr>
+      <tr><td bgcolor="#161b22" color="#58a6ff" align="left"><font point-size="10">Z — Zero flag</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#ffd33d" align="left"><font point-size="10">N — Negative flag (MSB)</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#d29922" align="left"><font point-size="10">C — Carry / no-borrow</font></td></tr>
+      <tr><td bgcolor="#161b22" color="#ff7b72" align="left"><font point-size="10">V — Overflow (signed)</font></td></tr>
+    </table>>];
 
   /* ---- ALU produces flags ---- */
-  alu [shape=box, style="filled,rounded", label="ALU\nresult[15:0] → sets Z, N, C, V", fillcolor="#2c3e50", fontcolor="#c9d1d9", color="#58a6ff", penwidth=1.6];
+  alu [shape=box, style="filled,rounded", label="ALU (dustin16_alu_16bit)\nresult[15:0] → sets Z, N, C, V\nalu_op[2:0] selects operation",
+       fillcolor="#2c3e50", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
 
   /* ---- Flag register (outside GPR file) ---- */
   subgraph cluster_flags {
-    graph [label="Status Flag Register (outside register file)", fontname="Helvetica,Arial,sans-serif", fontsize=13,
-           fontcolor="#c9d1d9", color="#30363d", style="filled", fillcolor="#0d1117"];
-    z [shape=box, label="Z\nZero\nresult == 0", fillcolor="#161b22", fontcolor="#58a6ff", color="#58a6ff"];
-    n [shape=box, label="N\nNegative\nresult[15]", fillcolor="#161b22", fontcolor="#ffd33d", color="#ffd33d"];
-    c [shape=box, label="C\nCarry / no-borrow\n(ADD, SUB, ADDI)", fillcolor="#161b22", fontcolor="#d29922", color="#d29922"];
-    v [shape=box, label="V\nOverflow\n(signed)", fillcolor="#161b22", fontcolor="#ff7b72", color="#ff7b72"];
+    graph [label="Status Flag Register (outside register file)", fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=13,
+           fontcolor="#e6edf3", color="#30363d", style="filled,rounded", fillcolor="#0d1117", penwidth=1.5];
+    z [label="Z  —  Zero\nresult == 0", fillcolor="#161b22", fontcolor="#58a6ff", color="#58a6ff", penwidth=2];
+    n [label="N  —  Negative\nresult[15] (MSB)", fillcolor="#161b22", fontcolor="#ffd33d", color="#ffd33d", penwidth=2];
+    c [label="C  —  Carry / no-borrow\nADD: carry out\nSUB: 1 = no borrow (A≥B)", fillcolor="#161b22", fontcolor="#d29922", color="#d29922", penwidth=2];
+    v [label="V  —  Overflow\nSigned 2's comp overflow", fillcolor="#161b22", fontcolor="#ff7b72", color="#ff7b72", penwidth=2];
     z -> n -> c -> v [style=invis];
   }
 
-  alu -> z; alu -> n; alu -> c; alu -> v;
+  alu -> z [label="zero"]; alu -> n [label="negative"]; alu -> c [label="carry"]; alu -> v [label="overflow"];
 
   /* ---- Branch condition mux ---- */
-  bmux [shape=box, style="filled,rounded", label="Branch Condition Mux\ncond[3:0] selects flag test", fillcolor="#2c3e50", fontcolor="#c9d1d9", color="#30363d", penwidth=1.6];
-  flags -> bmux [label="Z, N, C, V"];
+  bmux [shape=box, style="filled,rounded", label="Branch Condition Mux\ncond[3:0] selects flag test\n(in branch_unit)",
+        fillcolor="#2c3e50", fontcolor="#e6edf3", color="#30363d", penwidth=2];
+  z -> bmux; n -> bmux; c -> bmux; v -> bmux [label="Z,N,C,V"];
 
-  /* ---- Branch decisions ---- */
-  beq [shape=box, label="BEQ\nbranch if Z == 1", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
-  bne [shape=box, label="BNE\nbranch if Z == 0", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
-  bmi [shape=box, label="BMI\nbranch if N == 1", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
-  bpl [shape=box, label="BPL\nbranch if N == 0", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
-  bcs [shape=box, label="BCS\nbranch if C == 1\n(unsigned a ≥ b)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
-  bcc [shape=box, label="BCC\nbranch if C == 0\n(unsigned a < b)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
-  bvs [shape=box, label="BVS\nbranch if V == 1", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
-  bvc [shape=box, label="BVC\nbranch if V == 0", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
-  jmp [shape=box, label="JMP\nalways taken", fillcolor="#2c3e50", fontcolor="#3fb950", color="#3fb950"];
+  /* ---- Branch decisions (16 conditions) ---- */
+  subgraph cluster_conds {
+    graph [label="BR cond, addr12  —  cond[3:0] codes", fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=13,
+           fontcolor="#e6edf3", color="#30363d", style="filled,rounded", fillcolor="#0d1117", penwidth=1.5];
 
-  bmux -> beq; bmux -> bne; bmux -> bmi; bmux -> bpl;
-  bmux -> bcs; bmux -> bcc; bmux -> bvs; bmux -> bvc; bmux -> jmp;
+    eq  [label="0x0  EQ   Equal\nZ=1", fillcolor="#2c3e50", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+    ne  [label="0x1  NE   Not Equal\nZ=0", fillcolor="#2c3e50", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+    lt  [label="0x2  LT   Less Than (signed)\nN≠V", fillcolor="#2c3e50", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+    ge  [label="0x3  GE   Greater/Equal (signed)\nN=V", fillcolor="#2c3e50", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+    ltu [label="0x4  LTU  Less Than (unsigned)\nC=0 (borrow)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+    geu [label="0x5  GEU  Greater/Equal (unsigned)\nC=1 (no borrow)", fillcolor="#2c3e50", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+    gt  [label="0x6  GT   Greater Than (signed)\nZ=0 & N=V", fillcolor="#2c3e50", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+    le  [label="0x7  LE   Less/Equal (signed)\nZ=1 | N≠V", fillcolor="#2c3e50", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+    ov  [label="0x8  OV   Overflow\nV=1", fillcolor="#2c3e50", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+    nov [label="0x9  NOV  No Overflow\nV=0", fillcolor="#2c3e50", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+    mi  [label="0xA  MI   Minus / Negative\nN=1", fillcolor="#2c3e50", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+    pl  [label="0xB  PL   Plus / Positive\nN=0", fillcolor="#2c3e50", fontcolor="#3fb950", color="#2ea043", penwidth=2];
+    al  [label="0xC  AL   Always\n1 (unconditional)", fillcolor="#238636", fontcolor="#ffffff", color="#2ea043", penwidth=2];
+    nv  [label="0xD  NV   Never\n0 (never taken)", fillcolor="#a6282a", fontcolor="#ffffff", color="#f85149", penwidth=2];
+    r14 [label="0xE  —   Reserved", fillcolor="#30363d", fontcolor="#8b949e", color="#30363d", penwidth=1];
+    r15 [label="0xF  —   Reserved", fillcolor="#30363d", fontcolor="#8b949e", color="#30363d", penwidth=1];
 
-  { rank=same; beq; bne; bmi; bpl; bcs; bcc; bvs; bvc; jmp; }
+    { rank=same; eq; ne; lt; ge; }
+    { rank=same; ltu; geu; gt; le; }
+    { rank=same; ov; nov; mi; pl; }
+    { rank=same; al; nv; r14; r15; }
+  }
+
+  bmux -> eq; bmux -> ne; bmux -> lt; bmux -> ge;
+  bmux -> ltu; bmux -> geu; bmux -> gt; bmux -> le;
+  bmux -> ov; bmux -> nov; bmux -> mi; bmux -> pl;
+  bmux -> al; bmux -> nv; bmux -> r14; bmux -> r15;
 
   /* ---- Note ---- */
-  note [shape=none, fontname="Helvetica,Arial,sans-serif", fontsize=11, fontcolor="#c9d1d9",
-        label="C and V are forced to 0 for AND/OR/XOR/NOT (ALU hardwired)\nSigned comparisons use N XOR V — software combines flags in v0.1"];
+  note [shape=none, fontname="JetBrains Mono,Helvetica,Arial,sans-serif", fontsize=10, fontcolor="#8b949e",
+        label=<
+          <table border="0" cellborder="0" cellspacing="0">
+            <tr><td align="left"><b>Key Notes</b></td></tr>
+            <tr><td align="left">• C, V forced to 0 for AND/OR/XOR/NOT</td></tr>
+            <tr><td align="left">• Signed cmp uses N XOR V (LT/GE/GT/LE)</td></tr>
+            <tr><td align="left">• Unsigned cmp uses C (LTU/GEU)</td></tr>
+            <tr><td align="left">• AL/NV are hardwired taken/not taken</td></tr>
+            <tr><td align="left">• cond 0xE, 0xF reserved</td></tr>
+          </table>>];
 }

@@ -24,6 +24,43 @@ SystemVerilog RTL · its own ISA · a Rust assembler · an independent Python re
 
 ---
 
+## Interactive Website
+
+The DUSTIN-16 project includes an interactive educational website built with React, TypeScript, Three.js, and Framer Motion:
+
+**Visit the live site:** https://dustin04x.github.io/dustin-16/
+
+### Website Features
+
+| Section | Description |
+|---|---|
+| **3D CPU Hero** | Interactive assembled/exploded CPU with animated signal paths |
+| **Introduction** | Feature cards, status grid, project overview |
+| **Architecture** | 11-component exploded datapath with hover details |
+| **Datapath Animation** | 5-cycle ADD execution with step-by-step playback |
+| **Instruction Execution** | Full CPU simulator with assembly editor and live state |
+| **Register File** | Interactive 3D register file with clickable registers, binary/hex display |
+| **ALU Playground** | Operation selector, operand inputs, real-time flag visualization |
+| **ISA Reference** | Interactive ISA v0.1 explorer with all 24 instructions, 9 branch conditions, and 6 formats |
+| **Memory Architecture** | Separate 64K-word I-Mem/D-Mem, word addressing, `$readmemh` format, and CALL/RET conventions |
+| **Verification** | Documented v1.0.0 gates (15,072+ checks, 18 directed + 50 random programs) and RTL-vs-model trace |
+| **Assembler Guide** | Animated two-pass pipeline (`BNE loop` → `0xE1FE`) and live browser assembler |
+
+### Local Development
+
+```sh
+cd website
+npm install
+npm run dev          # Development server at http://localhost:3000
+npm run build        # Production build
+GITHUB_PAGES=true npm run build  # Build with /dustin-16/ base path for GitHub Pages
+npm run preview      # Preview production build locally
+```
+
+The website is configured for GitHub Pages deployment via `.github/workflows/pages.yml`.
+
+---
+
 ## What DUSTIN-16 is
 
 DUSTIN-16 is a small processor designed from first principles. It has a fixed
