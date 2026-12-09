@@ -13,13 +13,15 @@ import { Verification } from './components/sections/Verification';
 import { EngineeringRoadmap } from './components/sections/EngineeringRoadmap';
 import { Footer } from './components/layout/Footer';
 import { ScrollProgress } from './components/ui/ScrollProgress';
+import { MotionConfig } from 'motion/react';
 
 export default function App() {
   return (
-    <>
+    <MotionConfig reducedMotion="user">
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <ScrollProgress />
       <Navigation />
-      <main id="main-content">
+      <main id="main-content" className="pb-20 xl:pb-0">
         <Hero />
         <Introduction />
         <Architecture />
@@ -34,6 +36,6 @@ export default function App() {
         <EngineeringRoadmap />
       </main>
       <Footer />
-    </>
+    </MotionConfig>
   );
 }

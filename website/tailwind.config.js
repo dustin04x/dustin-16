@@ -21,11 +21,15 @@ export default {
         info: 'var(--color-info)',
       },
       fontFamily: {
-        ui: ['Space Grotesk', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        ui: ['Space Grotesk', 'Avenir Next', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
         mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       height: {
         nav: 'var(--nav-height)',
+      },
+      boxShadow: {
+        soft: 'var(--shadow-soft)',
+        lift: 'var(--shadow-lift)',
       },
     },
   },

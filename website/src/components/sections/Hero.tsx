@@ -1,421 +1,236 @@
-import React, { useState, useCallback, useMemo, useEffect } from 'react';
-import { Canvas, useThree, useFrame } from '@react-three/fiber';
-import { OrbitControls, PerspectiveCamera, ContactShadows, Environment, useEnvironment } from '@react-three/drei';
-import { motion, AnimatePresence } from 'framer-motion';
-import * as THREE from 'three';
-import { EffectComposer, RenderPass, UnrealBloomPass } from 'three-stdlib';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { Heading, Text } from '../ui/Typography';
-import { Button, Badge } from '../ui/Button';
-import { Card } from '../ui/Card';
+import React, { useCallback, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Container } from '../ui/Container';
+import { Heading } from '../ui/Typography';
+import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icons';
-import { CanvasWrapper } from '../ui/CanvasWrapper';
-import { HeroScene } from '../../scenes/HeroScene';
+import { ProcessorSignalMap, type ProcessorModule } from './ProcessorSignalMap';
+import type { ProcessorModuleId } from '../ui/ProcessorModuleIcon';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { motionTokens, springs } from '../../lib/motion-tokens';
 
-const componentInfo: Record<string, { title: string; description: string; details: string[] }> = {
-  cpu: {
-    title: 'DUSTIN-16 CPU Package',
-    description: 'The complete single-cycle 16-bit processor in a unified 144-pin PGA package.',
-    details: [
-      '16-bit word-addressed architecture',
-      'Single-cycle execution (1 instruction/cycle)',
-      '24 instructions across 7 categories (+ MOV alias)',
-      'Separate instruction & data memories',
-      '65,536 words per memory (128 KiB)',
-      'v1.0.0 — Verified end-to-end',
-    ],
-  },
-  die: {
-    title: 'Silicon Die',
-    description: 'The physical silicon floorplan containing all functional blocks.',
-    details: [
-      'ALU region (shared 16-bit adder + logical units)',
-      'Register file (16 × 16-bit)',
-      'Control unit (decode, branch, control)',
-      'Program counter & fetch logic',
-      'Metal interconnect layers',
-    ],
-  },
-  registers: {
-    title: 'Register File (16 × 16-bit)',
-    description: 'Dual asynchronous read ports, single synchronous write port.',
-    details: [
-      'R0–R13: General purpose (R0 is writable)',
-      'R14 (SP): Stack pointer (software convention)',
-      'R15 (LR): Link register (CALL/RET)',
-      'Two async read ports, one sync write port',
-    ],
-  },
-  alu: {
-    title: 'Arithmetic Logic Unit',
-    description: 'Shared 16-bit adder for ADD/SUB, independent logical units.',
-    details: [
-      'Operations: ADD, SUB, AND, OR, XOR, NOT',
-      'Single adder shared by ADD & SUB (A + ~B + 1)',
-      'Flags: Z (zero), N (negative), C (carry), V (overflow)',
-      'Flags updated only for ALU ops and ADDI',
-    ],
+const componentInfo: Record<ProcessorModuleId, { title: string; description: string; details: string[]; rtl: string }> = {
+  control: {
+    title: 'Control & decode',
+    description: 'Instruction fields become the signals that steer the datapath.',
+    details: ['Decodes the 16-bit instruction', 'Sets register, ALU, memory and PC controls', 'Illegal encodings stop fetch'],
+    rtl: 'rtl/control/',
   },
   imem: {
-    title: 'Instruction Memory',
-    description: '65,536 × 16-bit word-addressable memory, combinational read.',
-    details: [
-      'Zero-cycle read latency',
-      'Initialized from $readmemh hex images',
-      'PC drives word address directly',
-      'Separate from data memory',
-    ],
+    title: 'Instruction memory',
+    description: 'The current program counter selects an instruction word.',
+    details: ['65,536 × 16-bit words', 'Separate from data memory', 'Initialized from hex images'],
+    rtl: 'rtl/memory/',
+  },
+  registers: {
+    title: 'Register file',
+    description: 'Sixteen ordinary 16-bit registers supply operands and receive results.',
+    details: ['Two asynchronous read ports', 'One synchronous write port', 'R14 and R15 follow software conventions'],
+    rtl: 'rtl/registers/',
+  },
+  alu: {
+    title: 'Shared-adder ALU',
+    description: 'Arithmetic and logic produce results and the architectural flags.',
+    details: ['One 16-bit adder shared by ADD and SUB', 'AND, OR, XOR and NOT bypass the adder', 'Z, N, C and V flags'],
+    rtl: 'rtl/alu/',
   },
   dmem: {
-    title: 'Data Memory',
-    description: '65,536 × 16-bit word-addressable memory with synchronous write.',
-    details: [
-      'Zero-cycle combinational read when enabled',
-      'One-cycle synchronous write at rising edge',
-      'LOAD/STORE: EA = base + sext(offset4)',
-      'Reset does not clear contents',
-    ],
+    title: 'Data memory',
+    description: 'A separate word-addressed memory handles LOAD and STORE.',
+    details: ['65,536 × 16-bit words', 'Combinational read, synchronous write', 'Address = base + sign-extended offset'],
+    rtl: 'rtl/memory/',
   },
-  control: {
-    title: 'Control Unit & Decoder',
-    description: 'Generates all control signals combinationally from the 16-bit instruction.',
-    details: [
-      'ALU operation & operand B selection',
-      'Register write enable & 4-input writeback mux',
-      'Data memory read/write enables',
-      'Next-PC select (seq / branch / jump / ret)',
-      'Flag update enable (ALU & ADDI only)',
-    ],
+  nextpc: {
+    title: 'PC + next-PC',
+    description: 'The program counter tracks the current word and selects the next instruction address.',
+    details: ['PC + 1 for sequential flow', 'Branch offset and jump targets', 'R15 supplies register-return addresses'],
+    rtl: 'rtl/fetch/',
   },
 };
 
-const PostProcessing: React.FC = () => {
-  const { gl, scene, camera, size } = useThree();
-  const composerRef = useMemo(() => new EffectComposer(gl), [gl]);
+const modelParts: ProcessorModule[] = [
+  { id: 'nextpc', label: 'Program counter', index: '01', summary: 'Chooses the next word address' },
+  { id: 'imem', label: 'Instruction memory', index: '02', summary: 'Fetches one 16-bit instruction' },
+  { id: 'control', label: 'Control & decode', index: '03', summary: 'Turns instruction bits into controls' },
+  { id: 'registers', label: 'Register file', index: '04', summary: 'Reads two operands, writes one result' },
+  { id: 'alu', label: 'Shared-adder ALU', index: '05', summary: 'Computes results and status flags' },
+  { id: 'dmem', label: 'Data memory', index: '06', summary: 'Reads and writes data words' },
+];
 
-  useEffect(() => {
-    const renderPass = new RenderPass(scene, camera);
-    const bloomPass = new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.75, 0.5, 0.85);
-    const outputPass = new OutputPass();
-
-    composerRef.addPass(renderPass);
-    composerRef.addPass(bloomPass);
-    composerRef.addPass(outputPass);
-
-    return () => {
-      renderPass.dispose();
-      bloomPass.dispose();
-      outputPass.dispose();
-      composerRef.dispose();
-    };
-  }, [composerRef, scene, camera, size.width, size.height]);
-
-  useFrame((_, delta) => {
-    composerRef.render(delta);
-  }, 1);
-
-  return null;
-};
+const lessons = [
+  { id: 'architecture', icon: 'layers', title: 'Map the core', detail: '11 RTL blocks' },
+  { id: 'datapath', icon: 'map', title: 'Trace a signal', detail: 'One instruction' },
+  { id: 'execution', icon: 'play', title: 'Run the machine', detail: 'Interactive lab' },
+  { id: 'isa', icon: 'code', title: 'Learn the ISA', detail: '24 instructions' },
+] as const;
 
 export const Hero: React.FC = () => {
-  const [exploded, setExploded] = useState(false);
-  const [flipped, setFlipped] = useState(false);
-  const [highlightedComponent, setHighlightedComponent] = useState<string | null>(null);
-  const [selectedComponent, setSelectedComponent] = useState<string | null>(null);
-  const [cameraPosition, setCameraPosition] = useState<[number, number, number]>([0, 3.2, 8.5]);
+  const [traceActive, setTraceActive] = useState(false);
+  const [highlightedComponent, setHighlightedComponent] = useState<ProcessorModuleId | null>(null);
+  const [selectedComponent, setSelectedComponent] = useState<ProcessorModuleId | null>(null);
+  const [exploredComponents, setExploredComponents] = useState<Set<ProcessorModuleId>>(() => new Set());
   const reducedMotion = useReducedMotion();
-
-  const handleExplode = useCallback(() => {
-    setExploded((prev) => !prev);
-  }, []);
-
-  const handleFlip = useCallback(() => {
-    setFlipped((prev) => !prev);
-  }, []);
-
-  const handleResetView = useCallback(() => {
-    setCameraPosition([0, 3.2, 8.5]);
-    setSelectedComponent(null);
-    setExploded(false);
-    setFlipped(false);
-  }, []);
-
-  const handleComponentClick = useCallback((component: string) => {
-    setSelectedComponent(component);
-    const positions: Record<string, [number, number, number]> = {
-      cpu: [0, 3.2, 8.5],
-      die: [-3.2, 2.2, 4.5],
-      registers: [-5.0, 2.8, 4.8],
-      alu: [5.0, 2.4, 5.2],
-      imem: [-5.2, 3.0, 2.5],
-      dmem: [5.2, 3.0, 2.5],
-      control: [0, 4.2, 3.8],
-    };
-    if (positions[component]) {
-      setCameraPosition(positions[component]);
-    }
-  }, []);
-
-  const handleComponentHover = useCallback(
-    (component: string | null) => {
-      setHighlightedComponent(component);
-    },
-    []
-  );
-
   const info = selectedComponent ? componentInfo[selectedComponent] : null;
 
-  const envMap = useEnvironment({ preset: 'studio' });
+  const selectComponent = useCallback((moduleId: ProcessorModuleId) => {
+    setSelectedComponent(moduleId);
+    setExploredComponents((current) => new Set(current).add(moduleId));
+  }, []);
+
+  const resetView = useCallback(() => {
+    setSelectedComponent(null);
+    setHighlightedComponent(null);
+  }, []);
+
+  const exploredCount = exploredComponents.size;
 
   return (
-    <section
-      id="hero"
-      className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-b from-bg via-bg to-bg-elevated/50 pt-16"
-    >
-      <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
-        <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Left: 3D Canvas */}
-          <div className="lg:col-span-7 relative rounded-2xl border border-border/60 bg-bg-elevated/30 overflow-hidden" style={{ height: '68vh', minHeight: '460px' }}>
-            <CanvasWrapper>
-              <Canvas
-                camera={{ position: cameraPosition, fov: 45 }}
-                gl={{
-                  antialias: true,
-                  alpha: true,
-                  preserveDrawingBuffer: true,
-                  powerPreference: 'high-performance',
-                }}
-                shadows
-                onCreated={({ gl }) => {
-                  gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-                  gl.shadowMap.type = THREE.PCFSoftShadowMap;
-                  gl.outputColorSpace = THREE.SRGBColorSpace;
-                  gl.toneMapping = THREE.ACESFilmicToneMapping;
-                  gl.toneMappingExposure = 1.1;
-                }}
-              >
-                <Environment
-                  background={false}
-                  preset="studio"
-                  map={envMap}
-                  environmentIntensity={1.0}
-                  backgroundIntensity={0}
-                />
-                <PerspectiveCamera makeDefault fov={45} position={[0, 3.2, 8.5]} />
-                <OrbitControls
-                  enablePan={true}
-                  enableZoom={true}
-                  enableRotate={true}
-                  minDistance={3}
-                  maxDistance={20}
-                  minPolarAngle={0}
-                  maxPolarAngle={Math.PI / 1.8}
-                  autoRotate={!exploded && !flipped && !reducedMotion}
-                  autoRotateSpeed={0.35}
-                  target={[0, 0.4, 0]}
-                  enableDamping
-                  dampingFactor={0.05}
-                />
-                <HeroScene
-                  cameraPosition={cameraPosition}
-                  exploded={exploded}
-                  flipped={flipped}
-                  onComponentHover={handleComponentHover}
-                  onComponentClick={handleComponentClick}
-                  highlightedComponent={highlightedComponent}
-                />
-                <ContactShadows
-                  position={[0, -1.8, 0]}
-                  opacity={0.35}
-                  scale={12}
-                  blur={2}
-                  far={10}
-                  resolution={1024}
-                  color="#000000"
-                />
-                {!reducedMotion && <PostProcessing />}
-              </Canvas>
-            </CanvasWrapper>
+    <section id="hero" className="lab-home">
+      <Container size="xl">
+        <div className="lab-heading">
+          <div>
+            <div className="section-kicker">DUSTIN-16 / Processor lab</div>
+            <Heading level={1} className="lab-title">Explore the core</Heading>
+            <p className="lab-intro">
+              A 16-bit processor, made tangible. Select a block to see how the machine works.
+            </p>
+          </div>
+          <div className="lab-status" aria-label="Processor status: verified">
+            <span className="lab-status-dot" />
+            <span>RTL VERIFIED</span>
+            <span className="lab-status-divider" />
+            <span>16-BIT · SINGLE-CYCLE</span>
+          </div>
+        </div>
 
-            {/* Canvas controls overlay */}
-            <div className="absolute bottom-4 left-4 right-4 flex flex-col sm:flex-row items-center justify-between gap-3 pointer-events-none">
-              <div className="pointer-events-auto flex items-center gap-2 flex-wrap">
-                <Button
-                  variant={exploded ? 'primary' : 'secondary'}
-                  size="sm"
-                  onClick={handleExplode}
-                  className="whitespace-nowrap"
-                >
-                  <Icon name={exploded ? 'cpu' : 'expand'} size={16} />
-                  {exploded ? 'Assemble' : 'Explode'}
-                </Button>
-                <Button
-                  variant={flipped ? 'primary' : 'secondary'}
-                  size="sm"
-                  onClick={handleFlip}
-                  className="whitespace-nowrap"
-                >
-                  <Icon name="rotateCw" size={16} />
-                  {flipped ? 'Front View' : 'Flip 180°'}
-                </Button>
-                <Button variant="ghost" size="sm" onClick={handleResetView}>
-                  <Icon name="reset" size={16} />
-                  Reset
-                </Button>
+        <div className="lab-workspace">
+          <section className="lab-stage" aria-label="Interactive processor signal map">
+            <div className="lab-stage-head">
+              <div>
+                <span className="lab-stage-overline">PROCESSOR SIGNAL MAP</span>
+                <span className="lab-stage-caption">Six real hardware blocks · one instruction per cycle</span>
               </div>
-
-              <div className="pointer-events-auto flex items-center gap-2 sm:ml-auto">
-                <div className="bg-bg-elevated/90 backdrop-blur border border-border px-3 py-1.5 rounded-lg text-xs font-mono text-fg-muted">
-                  {highlightedComponent
-                    ? `Inspect: ${highlightedComponent.toUpperCase()}`
-                    : exploded
-                    ? 'Exploded View'
-                    : flipped
-                    ? 'PGA Pin Side'
-                    : 'Drag to Rotate · Scroll to Zoom'}
-                </div>
+              <div className="lab-stage-actions">
+                <Button
+                  variant={traceActive ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setTraceActive((value) => !value)}
+                  aria-pressed={traceActive}
+                >
+                  <Icon name={traceActive ? 'pause' : 'play'} size={15} aria-hidden="true" />
+                  <span>{traceActive ? 'Pause trace' : 'Trace ADD'}</span>
+                </Button>
+                {selectedComponent && (
+                  <Button variant="ghost" size="sm" onClick={resetView}>
+                    <Icon name="reset" size={15} aria-hidden="true" />
+                    <span className="lab-reset-label">Reset</span>
+                  </Button>
+                )}
               </div>
             </div>
-          </div>
 
-          {/* Right: Info Panel */}
-          <div className="lg:col-span-5 space-y-6">
-            <motion.div
-              initial={{ opacity: 0, x: 24 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6, delay: 0.15 }}
-            >
-              <Heading level={1} className="mb-4">
-                DUSTIN-16
-                <br />
-                <span className="text-accent font-normal">Interactive Processor</span>
-              </Heading>
-              <Text size="lg" color="muted" className="mb-6 max-w-xl">
-                A complete 16-bit single-cycle RISC processor built from first principles. Explore the
-                3D architecture, trace instruction execution, experiment with the ALU, and inspect
-                end-to-end verification.
-              </Text>
+            <ProcessorSignalMap
+              modules={modelParts}
+              selectedId={selectedComponent}
+              highlightedId={highlightedComponent}
+              traceActive={traceActive}
+              reducedMotion={reducedMotion}
+              onSelect={selectComponent}
+              onHighlight={setHighlightedComponent}
+            />
+          </section>
 
-              <div className="flex flex-wrap gap-2 mb-6">
-                <Badge variant="accent">v1.0.0</Badge>
-                <Badge variant="success">Single-Cycle</Badge>
-                <Badge variant="info">24 Instructions</Badge>
-                <Badge variant="default">16 Registers</Badge>
-                <Badge variant="warning">65,536 Words/Mem</Badge>
+          <aside className="lab-inspector" aria-label="Processor block inspector">
+            <div className="lab-inspector-top">
+              <div>
+                <span className="lab-stage-overline">BLOCK INSPECTOR</span>
+                <h2 className="lab-inspector-title">{info?.title ?? 'Explore a module'}</h2>
               </div>
+              {info && (
+                <button type="button" className="lab-reset" onClick={resetView} aria-label="Clear selected module">
+                  <Icon name="x" size={17} aria-hidden="true" />
+                </button>
+              )}
+            </div>
 
-              <div className="flex flex-wrap gap-3">
-                <Button
-                  size="lg"
-                  onClick={() => document.getElementById('architecture')?.scrollIntoView({ behavior: 'smooth' })}
-                >
-                  <Icon name="chevronDown" size={18} />
-                  Explore Architecture
-                </Button>
-                <a href="https://github.com/dustin04x/dustin-16" target="_blank" rel="noopener noreferrer">
-                  <Button variant="secondary" size="lg">
-                    <Icon name="github" size={18} />
-                    View on GitHub
-                  </Button>
-                </a>
-              </div>
-            </motion.div>
-
-            {/* Component info panel */}
             <AnimatePresence mode="wait">
               {info ? (
                 <motion.div
                   key={selectedComponent}
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={{ opacity: 0, y: motionTokens.distance.sm }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -16 }}
-                  transition={{ duration: 0.25 }}
-                  className="bg-bg-card border border-border rounded-xl p-5"
+                  exit={{ opacity: 0, y: -motionTokens.distance.sm }}
+                  transition={{ ...springs.gentle, duration: motionTokens.duration.fast }}
+                  className="lab-module-info"
+                  aria-live="polite"
                 >
-                  <div className="flex items-start justify-between gap-4 mb-3">
-                    <div>
-                      <Heading level={3} className="text-accent">{info.title}</Heading>
-                      <Text color="muted" size="sm">{info.description}</Text>
-                    </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setSelectedComponent(null);
-                        setCameraPosition([0, 3.2, 8.5]);
-                      }}
-                    >
-                      <Icon name="x" size={16} />
-                    </Button>
-                  </div>
-                  <ul className="space-y-1.5">
-                    {info.details.map((detail, i) => (
-                      <li key={i} className="flex items-center gap-2 text-sm text-fg-muted">
-                        <Icon name="check" size={14} className="text-accent flex-shrink-0" />
-                        {detail}
+                  <p>{info.description}</p>
+                  <ul>
+                    {info.details.map((detail) => (
+                      <li key={detail}>
+                        <Icon name="check" size={14} aria-hidden="true" />
+                        <span>{detail}</span>
                       </li>
                     ))}
                   </ul>
+                  <span className="lab-rtl-path"><code>{info.rtl}</code></span>
                 </motion.div>
               ) : (
-                <motion.div
-                  key="default"
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="bg-bg-card border border-border rounded-xl p-5"
-                >
-                  <Text color="muted" size="sm" className="mb-3">
-                    Click <span className="text-accent font-medium">Explode</span> to separate the CPU
-                    into its functional blocks, or <span className="text-accent font-medium">Flip 180°</span> to
-                    inspect the 144-pin PGA substrate. Click any block to inspect it.
-                  </Text>
-                  <div className="grid grid-cols-2 gap-2.5 text-xs">
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded bg-[#252525] border border-[#444]" />
-                      <span className="text-fg-muted">Package / IHS</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded bg-[#d4a843]" />
-                      <span className="text-fg-muted">ALU / Shared Adder</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded bg-[#4ec9b0]" />
-                      <span className="text-fg-muted">Register File</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded bg-[#dcdcaa]" />
-                      <span className="text-fg-muted">Control & Decode</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded bg-[#569cd6]" />
-                      <span className="text-fg-muted">Instr Memory</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded bg-[#c586c0]" />
-                      <span className="text-fg-muted">Data Memory</span>
-                    </div>
-                  </div>
-                </motion.div>
+                <div className="lab-inspector-prompt">
+                  <span className="lab-inspector-prompt-icon"><Icon name="cpu" size={20} aria-hidden="true" /></span>
+                  <span>Choose a block on the map to inspect its real role in the datapath.</span>
+                  <span className="lab-inspector-prompt-note">SELECT ANY NODE TO BEGIN</span>
+                </div>
               )}
             </AnimatePresence>
 
-            {/* Verified Stats from README */}
-            <div className="grid grid-cols-2 gap-4">
-              <Card variant="elevated" padding="md">
-                <Text color="subtle" size="xs" weight="medium" as="span">DIRECTED + RANDOM</Text>
-                <Heading level={3} className="text-2xl font-mono text-accent mt-1">18 + 50</Heading>
-                <Text color="muted" size="xs">Full-CPU RTL vs RefModel</Text>
-              </Card>
-              <Card variant="elevated" padding="md">
-                <Text color="subtle" size="xs" weight="medium" as="span">UNIT + ISA CHECKS</Text>
-                <Heading level={3} className="text-2xl font-mono text-accent mt-1">15,072+</Heading>
-                <Text color="muted" size="xs">v1.0.0 make test-all</Text>
-              </Card>
+            <div className="lab-tour-progress">
+              <div className="lab-tour-progress-head">
+                <span>CORE TOUR</span>
+                <span>{String(exploredCount).padStart(2, '0')} <span className="lab-progress-slash">/</span> 06</span>
+              </div>
+              <div
+                className="lab-progress-track"
+                role="progressbar"
+                aria-label="Processor modules explored"
+                aria-valuemin={0}
+                aria-valuemax={modelParts.length}
+                aria-valuenow={exploredCount}
+                aria-valuetext={`${exploredCount} of ${modelParts.length} processor modules explored`}
+              >
+                <span style={{ width: `${(exploredCount / modelParts.length) * 100}%` }} />
+              </div>
             </div>
+          </aside>
+        </div>
+
+        <div className="lab-lesson-bar">
+          <div className="lab-lesson-heading">
+            <span className="lab-stage-overline">CONTINUE EXPLORING</span>
+            <span className="lab-lesson-count">01 — 04</span>
+          </div>
+          <div className="lab-lesson-list">
+            {lessons.map((lesson, index) => (
+              <a className="lab-lesson" href={`#${lesson.id}`} key={lesson.id}>
+                <span className="lab-lesson-number">{String(index + 1).padStart(2, '0')}</span>
+                <span className="lab-lesson-icon"><Icon name={lesson.icon} size={17} aria-hidden="true" /></span>
+                <span className="lab-lesson-copy">
+                  <span className="lab-lesson-title">{lesson.title}</span>
+                  <span className="lab-lesson-detail">{lesson.detail}</span>
+                </span>
+                <Icon name="arrowRight" size={16} className="lab-lesson-arrow" aria-hidden="true" />
+              </a>
+            ))}
           </div>
         </div>
-      </div>
+
+        <div className="lab-specs" aria-label="Processor specifications">
+          <div><strong>16-bit</strong><span>word-addressed core</span></div>
+          <div><strong>24</strong><span>instruction mnemonics</span></div>
+          <div><strong>16 × 16</strong><span>general-purpose registers</span></div>
+          <div><strong>65,536</strong><span>words in each memory</span></div>
+        </div>
+      </Container>
     </section>
   );
 };

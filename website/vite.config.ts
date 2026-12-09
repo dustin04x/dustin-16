@@ -15,13 +15,10 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
-    sourcemap: true,
     rollupOptions: {
       output: {
         manualChunks: {
-          'three': ['three', '@react-three/fiber', '@react-three/drei'],
-          'gsap': ['gsap'],
-          'framer-motion': ['framer-motion'],
+          motion: ['motion'],
         },
       },
     },

@@ -1,36 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
+import { motion, useScroll, useSpring } from 'motion/react';
+import { springs } from '../../lib/motion-tokens';
 
 export const ScrollProgress: React.FC = () => {
-  const [progress, setProgress] = useState(0);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const scrollTop = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const scrollPercent = scrollTop / docHeight;
-      setProgress(scrollPercent);
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  if (progress === 0) return null;
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, springs.snappy);
 
   return (
-    <div
-      className="fixed top-0 left-0 right-0 h-0.5 z-[1001] pointer-events-none"
+    <motion.div
+      className="fixed left-0 right-0 top-0 z-[1001] h-1 origin-left pointer-events-none bg-accent"
+      style={{ scaleX }}
       aria-hidden="true"
-      role="progressbar"
-      aria-valuenow={Math.round(progress * 100)}
-      aria-valuemin={0}
-      aria-valuemax={100}
-    >
-      <div
-        className="h-full bg-accent origin-left transition-transform duration-100 ease-out"
-        style={{ transform: `scaleX(${progress})` }}
-      />
-    </div>
+    />
   );
 };

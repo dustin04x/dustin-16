@@ -8,9 +8,9 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 export const Card = React.forwardRef<HTMLDivElement, CardProps>(
   ({ children, variant = 'default', padding = 'md', className = '', ...props }, ref) => {
     const variants = {
-      default: 'bg-bg-card border border-border',
-      elevated: 'bg-bg-elevated border border-border-subtle shadow-lg',
-      interactive: 'bg-bg-card border border-border hover:border-accent/50 hover:shadow-md transition-all duration-300 cursor-pointer',
+      default: 'bg-bg-card border border-border/80',
+      elevated: 'bg-bg-card border border-border-subtle shadow-soft',
+      interactive: 'bg-bg-card border border-border/80 hover:border-accent/50 hover:shadow-soft transition-all duration-300 cursor-pointer',
     };
 
     const paddings = {
@@ -23,7 +23,7 @@ export const Card = React.forwardRef<HTMLDivElement, CardProps>(
     return (
       <div
         ref={ref}
-        className={`${variants[variant]} ${paddings[padding]} rounded-xl ${className}`}
+        className={`${variants[variant]} ${paddings[padding]} rounded-md ${className}`}
         {...props}
       >
         {children}

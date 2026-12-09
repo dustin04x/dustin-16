@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
+import { motionTokens } from '../../lib/motion-tokens';
 import { Container } from '../ui/Container';
 import { Heading, Text, Code, Mono } from '../ui/Typography';
 import { Card } from '../ui/Card';
@@ -85,10 +86,10 @@ export const InstructionExecution: React.FC = () => {
     <section id="execution" className="py-20 lg:py-32 bg-bg-elevated">
       <Container size="xl">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: motionTokens.distance.md }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-100px' }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: motionTokens.duration.slow, ease: motionTokens.easing.smooth }}
           className="mb-12"
         >
           <div className="flex flex-wrap items-center gap-3 mb-4">

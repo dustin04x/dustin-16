@@ -26,7 +26,7 @@ SystemVerilog RTL · its own ISA · a Rust assembler · an independent Python re
 
 ## Interactive Website
 
-The DUSTIN-16 project includes an interactive educational website built with React, TypeScript, Three.js, and Framer Motion:
+The DUSTIN-16 project includes an interactive educational website built with React, TypeScript, SVG visualizations, and Motion:
 
 **Visit the live site:** https://dustin04x.github.io/dustin-16/
 
@@ -34,12 +34,12 @@ The DUSTIN-16 project includes an interactive educational website built with Rea
 
 | Section | Description |
 |---|---|
-| **3D CPU Hero** | Interactive assembled/exploded CPU with animated signal paths |
-| **Introduction** | Feature cards, status grid, project overview |
-| **Architecture** | 11-component exploded datapath with hover details |
-| **Datapath Animation** | 5-cycle ADD execution with step-by-step playback |
+| **Signal Map** | Selectable processor blocks, real signal paths, animated instruction tracing, and a guided module inspector |
+| **Learning Path** | A short route from architecture to datapath behavior and verification |
+| **Architecture** | Accessible SVG map of the 11 implemented RTL blocks and their connections |
+| **Datapath Animation** | Animated five-phase ADD signal-flow explorer with step-by-step playback |
 | **Instruction Execution** | Full CPU simulator with assembly editor and live state |
-| **Register File** | Interactive 3D register file with clickable registers, binary/hex display |
+| **Register File** | Interactive 16-register inspector with clickable registers and binary/hex display |
 | **ALU Playground** | Operation selector, operand inputs, real-time flag visualization |
 | **ISA Reference** | Interactive ISA v0.1 explorer with all 24 instructions, 9 branch conditions, and 6 formats |
 | **Memory Architecture** | Separate 64K-word I-Mem/D-Mem, word addressing, `$readmemh` format, and CALL/RET conventions |

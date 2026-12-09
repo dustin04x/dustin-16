@@ -1,654 +1,387 @@
-import React, { useState, useRef, useMemo, useCallback } from 'react';
-import * as THREE from 'three';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html, Line, OrbitControls, PerspectiveCamera } from '@react-three/drei';
-import { motion } from 'framer-motion';
+import React, { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { Container } from '../ui/Container';
 import { Heading, Text, Code } from '../ui/Typography';
 import { Card, Separator } from '../ui/Card';
 import { Button, Badge } from '../ui/Button';
 import { Icon } from '../ui/Icons';
-import { CanvasWrapper } from '../ui/CanvasWrapper';
+import { motionTokens } from '../../lib/motion-tokens';
 
-interface ArchComponentDef {
+interface ArchitecturePart {
   id: string;
   name: string;
-  pos: [number, number, number];
+  label: string;
+  rtlFile: string;
   color: string;
-  desc: string;
+  position: [number, number];
+  description: string;
+  details: string[];
+  signals: { name: string; desc: string }[];
 }
 
-const components: ArchComponentDef[] = [
-  { id: 'pc', name: 'Program Counter', pos: [0, 3, 0], color: '#ce9178', desc: '16-bit PC register with sync reset. Holds current instruction address.' },
-  { id: 'imem', name: 'Instruction Memory', pos: [-4, 3, -2], color: '#569cd6', desc: '64K × 16-bit combinational read. PC drives address directly.' },
-  { id: 'decoder', name: 'Instruction Decoder', pos: [-2, 1, 0], color: '#dcdcaa', desc: 'Extracts opcode, register fields, immediates. Classifies format.' },
-  { id: 'immgen', name: 'Immediate Generator', pos: [-2, -1, 0], color: '#dcdcaa', desc: 'Sign/zero extends immediates: imm4, imm8, offset4, offset8.' },
-  { id: 'regfile', name: 'Register File', pos: [-4, 1, 2], color: '#4ec9b0', desc: '16 × 16-bit, dual async read, single sync write. R0 writable.' },
-  { id: 'alu', name: 'ALU', pos: [3, 1, 1], color: '#d4a843', desc: 'Shared 16-bit adder for ADD/SUB. Logical units. Z,N,C,V flags.' },
-  { id: 'branch', name: 'Branch Unit', pos: [2, -1, 0], color: '#dcdcaa', desc: '9 conditions + JMP. Reads stored flags, outputs taken decision.' },
-  { id: 'control', name: 'Control Unit', pos: [0, 1, -2], color: '#dcdcaa', desc: 'Generates all control signals from decoder + branch_taken.' },
-  { id: 'status', name: 'Status Register', pos: [3, -1, 1], color: '#ce9178', desc: 'Captures Z,N,C,V from ALU on flag_update_enable rising edge.' },
-  { id: 'dmem', name: 'Data Memory', pos: [4, 1, -2], color: '#c586c0', desc: '64K × 16-bit. Combinational read (if enabled), sync write.' },
-  { id: 'nextpc', name: 'Next-PC Logic', pos: [0, 2, 1], color: '#ce9178', desc: 'Mux: sequential, branch (PC+offset), register jump, RET (R15).' },
-];
-
-const connections: Array<{ from: string; to: string; color: string }> = [
-  { from: 'pc', to: 'imem', color: '#569cd6' },
-  { from: 'imem', to: 'decoder', color: '#dcdcaa' },
-  { from: 'decoder', to: 'regfile', color: '#4ec9b0' },
-  { from: 'decoder', to: 'immgen', color: '#dcdcaa' },
-  { from: 'decoder', to: 'branch', color: '#dcdcaa' },
-  { from: 'decoder', to: 'control', color: '#dcdcaa' },
-  { from: 'immgen', to: 'alu', color: '#d4a843' },
-  { from: 'regfile', to: 'alu', color: '#4ec9b0' },
-  { from: 'alu', to: 'regfile', color: '#d4a843' },
-  { from: 'alu', to: 'status', color: '#ce9178' },
-  { from: 'alu', to: 'dmem', color: '#c586c0' },
-  { from: 'dmem', to: 'regfile', color: '#c586c0' },
-  { from: 'branch', to: 'nextpc', color: '#dcdcaa' },
-  { from: 'control', to: 'nextpc', color: '#dcdcaa' },
-  { from: 'control', to: 'alu', color: '#d4a843' },
-  { from: 'control', to: 'regfile', color: '#4ec9b0' },
-  { from: 'control', to: 'dmem', color: '#c586c0' },
-  { from: 'nextpc', to: 'pc', color: '#ce9178' },
-  { from: 'regfile', to: 'nextpc', color: '#4ec9b0' },
-];
-
-const Component3D: React.FC<{
-  component: ArchComponentDef;
-  exploded: boolean;
-  explosionFactorRef: React.MutableRefObject<number>;
-  highlighted: string | null;
-  selected: string | null;
-  onClick: (id: string) => void;
-  onHover: (id: string | null) => void;
-}> = ({ component, exploded, explosionFactorRef, highlighted, selected, onClick, onHover }) => {
-  const groupRef = useRef<THREE.Group>(null);
-  const isHighlighted = highlighted === component.id;
-  const isSelected = selected === component.id;
-
-  useFrame(() => {
-    if (!groupRef.current) return;
-    const f = explosionFactorRef.current;
-    const targetPos = exploded
-      ? new THREE.Vector3(component.pos[0] * f, component.pos[1] * f, component.pos[2] * f)
-      : new THREE.Vector3(0, 0, 0);
-    groupRef.current.position.lerp(targetPos, 0.12);
-
-    const s = isHighlighted ? 1.12 : isSelected ? 1.06 : 1;
-    groupRef.current.scale.lerp(new THREE.Vector3(s, s, s), 0.15);
-  });
-
-  const renderGeometry = () => {
-    switch (component.id) {
-      case 'pc':
-      case 'nextpc':
-        return <boxGeometry args={[0.8, 0.5, 0.8]} />;
-      case 'imem':
-      case 'dmem':
-        return <boxGeometry args={[1.5, 1.2, 1.5]} />;
-      case 'decoder':
-        return <boxGeometry args={[1.0, 0.6, 1.0]} />;
-      case 'immgen':
-        return <boxGeometry args={[0.8, 0.4, 0.8]} />;
-      case 'regfile':
-        return <boxGeometry args={[1.2, 1.0, 1.2]} />;
-      case 'branch':
-        return <boxGeometry args={[0.9, 0.5, 0.9]} />;
-      case 'control':
-        return <boxGeometry args={[1.2, 0.7, 1.2]} />;
-      case 'status':
-        return <boxGeometry args={[0.7, 0.4, 0.5]} />;
-      default:
-        return <boxGeometry args={[1.0, 0.6, 1.0]} />;
-    }
-  };
-
-  return (
-    <group
-      ref={groupRef}
-      onClick={(e) => {
-        e.stopPropagation();
-        onClick(component.id);
-      }}
-      onPointerOver={(e) => {
-        e.stopPropagation();
-        onHover(component.id);
-      }}
-      onPointerOut={(e) => {
-        e.stopPropagation();
-        onHover(null);
-      }}
-    >
-      <mesh castShadow receiveShadow>
-        {renderGeometry()}
-        <meshStandardMaterial
-          color={component.color}
-          metalness={0.5}
-          roughness={0.4}
-          emissive={isHighlighted || isSelected ? component.color : '#000000'}
-          emissiveIntensity={isHighlighted ? 0.4 : isSelected ? 0.25 : 0}
-          transparent
-          opacity={isHighlighted ? 0.92 : 1}
-        />
-      </mesh>
-
-      {component.id === 'alu' && (
-        <mesh position={[0, 0.5, 0]} castShadow>
-          <cylinderGeometry args={[0.3, 0.3, 0.4, 8]} />
-          <meshStandardMaterial color="#dcdcaa" metalness={0.6} roughness={0.35} />
-        </mesh>
-      )}
-
-      {(exploded || isSelected || isHighlighted) && (
-        <Html position={[0, 0.95, 0]} center distanceFactor={10} className="pointer-events-none">
-          <div
-            className={`bg-bg-elevated/95 backdrop-blur border px-2 py-0.5 rounded text-[11px] font-mono whitespace-nowrap shadow-md ${
-              isHighlighted || isSelected ? 'border-accent text-accent' : 'border-border/60 text-fg'
-            }`}
-          >
-            {component.name}
-          </div>
-        </Html>
-      )}
-    </group>
-  );
-};
-
-const DataPathLineItem: React.FC<{
-  from: [number, number, number];
-  to: [number, number, number];
-  color: string;
-  highlighted: boolean;
-  index: number;
-}> = ({ from, to, color, highlighted, index }) => {
-  const particleRef = useRef<THREE.Mesh>(null);
-
-  const { linePoints, curve } = useMemo(() => {
-    const start = new THREE.Vector3(...from);
-    const end = new THREE.Vector3(...to);
-    const mid = new THREE.Vector3(
-      (from[0] + to[0]) / 2,
-      Math.max(from[1], to[1]) + 0.35,
-      (from[2] + to[2]) / 2
-    );
-    const c = new THREE.CatmullRomCurve3([start, mid, end]);
-    const pts = c.getPoints(24).map((p) => [p.x, p.y, p.z] as [number, number, number]);
-    return { linePoints: pts, curve: c };
-  }, [from, to]);
-
-  useFrame(({ clock }) => {
-    if (particleRef.current) {
-      const t = (clock.getElapsedTime() * 0.45 + index * 0.11) % 1;
-      particleRef.current.position.copy(curve.getPoint(t));
-    }
-  });
-
-  return (
-    <group>
-      <Line
-        points={linePoints}
-        color={color}
-        lineWidth={highlighted ? 2.5 : 1.2}
-        transparent
-        opacity={highlighted ? 0.95 : 0.4}
-      />
-      <mesh ref={particleRef}>
-        <sphereGeometry args={[highlighted ? 0.055 : 0.035, 6, 6]} />
-        <meshBasicMaterial color={color} />
-      </mesh>
-    </group>
-  );
-};
-
-const DataPathLines: React.FC<{
-  exploded: boolean;
-  selectedComponent: string | null;
-}> = ({ exploded, selectedComponent }) => {
-  if (!exploded) return null;
-
-  const getPos = (id: string): [number, number, number] => {
-    const comp = components.find((c) => c.id === id);
-    return comp ? comp.pos : [0, 0, 0];
-  };
-
-  return (
-    <group>
-      {connections.map((conn, i) => {
-        const isRelated =
-          selectedComponent !== null && (conn.from === selectedComponent || conn.to === selectedComponent);
-        return (
-          <DataPathLineItem
-            key={i}
-            from={getPos(conn.from)}
-            to={getPos(conn.to)}
-            color={conn.color}
-            highlighted={isRelated}
-            index={i}
-          />
-        );
-      })}
-    </group>
-  );
-};
-
-const ArchitectureScene: React.FC<{
-  exploded: boolean;
-  highlightedComponent: string | null;
-  selectedComponent: string | null;
-  onComponentClick: (id: string) => void;
-  onComponentHover: (id: string | null) => void;
-  cameraPosition: [number, number, number];
-}> = ({
-  exploded,
-  highlightedComponent,
-  selectedComponent,
-  onComponentClick,
-  onComponentHover,
-  cameraPosition,
-}) => {
-  const { camera } = useThree();
-  const explosionFactorRef = useRef(0);
-
-  useFrame((_, delta) => {
-    const target = exploded ? 1 : 0;
-    explosionFactorRef.current += (target - explosionFactorRef.current) * Math.min(delta, 0.05) * 5;
-    camera.position.lerp(new THREE.Vector3(...cameraPosition), 0.05);
-  });
-
-  return (
-    <>
-      <ambientLight intensity={0.5} />
-      <directionalLight position={[10, 15, 10]} intensity={1.5} castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} />
-      <directionalLight position={[-5, 10, -5]} intensity={0.6} />
-      <hemisphereLight color="#fff8e8" groundColor="#1a1a2e" intensity={0.4} />
-
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2, 0]} receiveShadow>
-        <planeGeometry args={[40, 40]} />
-        <meshStandardMaterial color="#0a0a0a" metalness={0.1} roughness={0.9} />
-      </mesh>
-      <gridHelper args={[40, 40, '#222222', '#141414']} position={[0, -1.99, 0]} />
-
-      <DataPathLines exploded={exploded} selectedComponent={selectedComponent} />
-
-      {components.map((comp) => (
-        <Component3D
-          key={comp.id}
-          component={comp}
-          exploded={exploded}
-          explosionFactorRef={explosionFactorRef}
-          highlighted={highlightedComponent}
-          selected={selectedComponent}
-          onClick={onComponentClick}
-          onHover={onComponentHover}
-        />
-      ))}
-    </>
-  );
-};
-
-const componentDetails: Record<
-  string,
-  { title: string; rtlFile: string; description: string; details: string[]; signals: { name: string; desc: string }[] }
-> = {
-  pc: {
-    title: 'Program Counter (PC)',
+const parts: ArchitecturePart[] = [
+  {
+    id: 'pc',
+    name: 'Program Counter',
+    label: 'PC',
     rtlFile: 'rtl/control/program_counter.sv',
+    color: '#bf5b4b',
+    position: [80, 82],
     description: '16-bit register holding the word address of the currently executing instruction.',
-    details: [
-      'Synchronous active-high reset to 0x0000',
-      'Write enable gates updates (held by HALT/illegal)',
-      'Next-PC selected by control unit (4 modes)',
-      'Natural 16-bit wraparound at 0xFFFF',
-    ],
-    signals: [
-      { name: 'pc_next_sel', desc: '2-bit: 00=seq, 01=branch, 10=jump, 11=ret' },
-      { name: 'branch_offset_sext', desc: 'Sign-extended 8-bit branch offset' },
-      { name: 'reg_jump_target', desc: 'Register value for JMP_R/CALL' },
-      { name: 'ret_target', desc: 'R15 value for RET' },
-    ],
+    details: ['Synchronous active-high reset to 0x0000', 'Held by HALT or illegal instructions', 'Wraps naturally at 0xFFFF'],
+    signals: [{ name: 'pc_next_sel', desc: '00=seq, 01=branch, 10=jump, 11=return' }, { name: 'pc[15:0]', desc: 'Current word address' }],
   },
-  imem: {
-    title: 'Instruction Memory',
+  {
+    id: 'imem',
+    name: 'Instruction Memory',
+    label: 'I-Mem',
     rtlFile: 'rtl/memory/instruction_memory.sv',
-    description: '65,536 × 16-bit word-addressable memory with zero-cycle combinational read.',
-    details: [
-      'Address = PC (word index, not byte)',
-      'Initialized from $readmemh hex images',
-      'No write port (read-only program image)',
-      'ROM/BRAM inference under SYNTHESIS macro',
-    ],
-    signals: [
-      { name: 'addr[15:0]', desc: 'Word address from PC' },
-      { name: 'data_out[15:0]', desc: 'Instruction word at addr' },
-    ],
+    color: '#456f9d',
+    position: [230, 82],
+    description: '65,536 × 16-bit word-addressable memory with combinational read.',
+    details: ['Address is the PC word index', 'Initialized from $readmemh images', 'Separate from data memory'],
+    signals: [{ name: 'addr[15:0]', desc: 'Word address from PC' }, { name: 'data_out[15:0]', desc: 'Instruction at addr' }],
   },
-  decoder: {
-    title: 'Instruction Decoder',
+  {
+    id: 'decoder',
+    name: 'Instruction Decoder',
+    label: 'Decoder',
     rtlFile: 'rtl/control/instruction_decoder.sv',
-    description: 'Combinational decode of 16-bit instruction into fields and classification signals.',
-    details: [
-      'Extracts all format fields (R, I, I\', M, B, S)',
-      'Classifies: is_alu_op, is_memory_op, is_branch_op, is_control_op',
-      'Individual instruction decodes (is_add, is_load, is_call, etc.)',
-      'Error detection: illegal opcode, reserved branch cond, reserved subop',
-    ],
-    signals: [
-      { name: 'opcode[3:0]', desc: 'Primary opcode (bits 15:12)' },
-      { name: 'rd/rs1/rs2[3:0]', desc: 'Register fields' },
-      { name: 'imm4/imm8/offset4/offset8', desc: 'Immediate fields' },
-      { name: 'branch_cond[3:0]', desc: 'Branch condition field' },
-      { name: 'special_subop[3:0]', desc: 'SPECIAL sub-opcode' },
-    ],
+    color: '#bf5b4b',
+    position: [380, 82],
+    description: 'Combinationally extracts instruction fields and classifies each operation.',
+    details: ['Supports all six instruction formats', 'Identifies ALU, memory, branch, and control ops', 'Flags illegal and reserved encodings'],
+    signals: [{ name: 'opcode[3:0]', desc: 'Primary operation' }, { name: 'rd/rs1/rs2', desc: 'Register fields' }],
   },
-  immgen: {
-    title: 'Immediate Generator',
-    rtlFile: 'rtl/control/immediate_generator.sv',
-    description: 'Four-mode sign/zero extension for all immediate types.',
-    details: [
-      'sel=00: sign-extend imm4 (ADDI, range -8..+7)',
-      'sel=01: zero-extend imm8 (MOVI, range 0..255)',
-      'sel=10: sign-extend offset4 (LOAD/STORE, range -8..+7)',
-      'sel=11: sign-extend offset8 (BRANCH, range -128..+127)',
-    ],
-    signals: [
-      { name: 'sel[1:0]', desc: 'Extension mode select' },
-      { name: 'extended[15:0]', desc: '16-bit extended immediate' },
-      { name: 'is_valid', desc: 'Asserted for valid sel values' },
-    ],
-  },
-  regfile: {
-    title: 'Register File (16 × 16-bit)',
-    rtlFile: 'rtl/registers/register_file_16bit.sv',
-    description: 'Dual asynchronous read ports, single synchronous write port. All registers writable.',
-    details: [
-      'R0 writable (not hardwired zero)',
-      'R14 = SP, R15 = LR by software convention',
-      'Read during write returns old value (single-cycle safe)',
-      'Reset clears all 16 registers to 0',
-    ],
-    signals: [
-      { name: 'read_addr_a/b[3:0]', desc: 'Async read port addresses' },
-      { name: 'read_data_a/b[15:0]', desc: 'Async read port data' },
-      { name: 'write_addr[3:0]', desc: 'Sync write address (rd or R15)' },
-      { name: 'write_data[15:0]', desc: 'Sync write data (ALU/imm/mem/PC+1)' },
-      { name: 'write_enable', desc: 'Write qualifier' },
-    ],
-  },
-  alu: {
-    title: 'ALU (16-bit)',
-    rtlFile: 'rtl/alu/alu_16bit.sv',
-    description: 'Single shared 16-bit adder for ADD/SUB. Independent logical units. Four flags.',
-    details: [
-      'ADD/SUB share one dustin16_adder_16bit instance',
-      'SUB = A + ~B + 1 (carry_in = 1)',
-      'AND/OR/XOR/NOT use independent gates, no adder',
-      'Flags: Z, N, C, V — reserved ops give deterministic zero',
-    ],
-    signals: [
-      { name: 'a/b[15:0]', desc: 'Operands' },
-      { name: 'alu_op[2:0]', desc: '000=ADD, 001=SUB, 010=AND, 011=OR, 100=XOR, 101=NOT' },
-      { name: 'result[15:0]', desc: 'Operation result' },
-      { name: 'zero/negative/carry_out/overflow', desc: 'Condition flags' },
-    ],
-  },
-  branch: {
-    title: 'Branch Unit',
-    rtlFile: 'rtl/control/branch_unit.sv',
-    description: 'Evaluates 9 branch conditions against stored flags. Reserved conditions never taken.',
-    details: [
-      'Conditions: BEQ, BNE, BMI, BPL, BCS, BCC, BVS, BVC, JMP',
-      'Reserved (1001-1111): taken=0, is_valid=0',
-      'Reads stored flags from status register',
-      'Purely combinational',
-    ],
-    signals: [
-      { name: 'cond[3:0]', desc: 'Condition selector' },
-      { name: 'zero/negative/carry_out/overflow', desc: 'Input flags from status register' },
-      { name: 'taken', desc: 'Branch decision output' },
-      { name: 'is_valid', desc: 'Low for reserved conditions' },
-    ],
-  },
-  control: {
-    title: 'Control Unit',
+  {
+    id: 'control',
+    name: 'Control Unit',
+    label: 'Control',
     rtlFile: 'rtl/control/control_unit.sv',
-    description: 'Combinational generation of all datapath and memory control signals.',
-    details: [
-      'Maps each instruction to ALU op, reg write, mem access, PC select',
-      'reg_write_data_sel: 00=ALU, 01=imm, 10=mem, 11=PC+1',
-      'link_write_enable asserts for CALL (writes R15)',
-      'flag_update_enable for ALU/ADDI only',
-    ],
-    signals: [
-      { name: 'reg_write_enable/addr/data_sel', desc: 'Register writeback control' },
-      { name: 'alu_op/operand_b_sel', desc: 'ALU operation and operand mux' },
-      { name: 'mem_read_enable/write_enable', desc: 'Data memory access' },
-      { name: 'pc_next_sel[1:0]', desc: 'Next-PC source select' },
-      { name: 'halt/illegal_instruction', desc: 'Terminal conditions' },
-    ],
+    color: '#bf5b4b',
+    position: [530, 82],
+    description: 'Generates datapath, register, memory, and next-PC control signals.',
+    details: ['Selects ALU op and operand source', 'Controls writeback and memory access', 'Stops fetch on HALT or illegal instruction'],
+    signals: [{ name: 'reg_write_enable', desc: 'Register write qualifier' }, { name: 'pc_next_sel[1:0]', desc: 'Next-PC source' }],
   },
-  status: {
-    title: 'Status Register (Z, N, C, V)',
-    rtlFile: 'rtl/core/status_register.sv',
-    description: 'Captures ALU flags on rising edge when flag_update_enable=1.',
-    details: [
-      'Updated only for: ADD, SUB, AND, OR, XOR, NOT, ADDI',
-      'MOVI, LOAD, STORE, branches, control leave flags unchanged',
-      'Branches read stored flags (previous instruction)',
-      'Reset clears all four flags',
-    ],
-    signals: [
-      { name: 'zero_in/negative_in/carry_in/overflow_in', desc: 'Flags from ALU' },
-      { name: 'write_enable', desc: 'flag_update_enable from control' },
-      { name: 'zero_out/negative_out/carry_out/overflow_out', desc: 'Stored flags to branch unit' },
-    ],
-  },
-  dmem: {
-    title: 'Data Memory',
-    rtlFile: 'rtl/memory/data_memory.sv',
-    description: '65,536 × 16-bit word-addressable memory. Combinational read (if enabled), sync write.',
-    details: [
-      'Effective address = ALU result (base + sext(offset4))',
-      'LOAD: reads combo, writes rd at edge',
-      'STORE: presents addr/data, commits at edge',
-      'Reset does NOT clear memory contents',
-    ],
-    signals: [
-      { name: 'read_enable', desc: 'Qualifies read_data output' },
-      { name: 'write_enable', desc: 'Write request (STORE)' },
-      { name: 'addr[15:0]', desc: 'Effective word address' },
-      { name: 'write_data[15:0]', desc: 'STORE source register' },
-      { name: 'read_data[15:0]', desc: 'Memory word at addr (or 0)' },
-    ],
-  },
-  nextpc: {
-    title: 'Next-PC Selection',
+  {
+    id: 'nextpc',
+    name: 'Next-PC Selection',
+    label: 'Next PC',
     rtlFile: 'rtl/control/next_pc.sv',
-    description: 'Combinational mux selecting next PC from 4 sources. Instantiates PC incrementer internally.',
-    details: [
-      'PC_SEQ (00): PC + 1 (sequential)',
-      'PC_BRANCH (01): PC + sext(offset8) (taken branch)',
-      'PC_JUMP (10): Register value (JMP_R, CALL target)',
-      'PC_RET (11): R15 value (RET)',
-      'Unknown sel defaults to sequential',
-    ],
-    signals: [
-      { name: 'current_pc[15:0]', desc: 'Current PC value' },
-      { name: 'pc_next_sel[1:0]', desc: 'Selection from control unit' },
-      { name: 'branch_offset_sext[15:0]', desc: 'Sign-extended branch offset' },
-      { name: 'reg_jump_target[15:0]', desc: 'Register jump target' },
-      { name: 'ret_target[15:0]', desc: 'R15 return target' },
-      { name: 'next_pc[15:0]', desc: 'Selected next PC' },
-    ],
+    color: '#bf5b4b',
+    position: [680, 82],
+    description: 'Chooses the next word address from four supported sources.',
+    details: ['Sequential: PC + 1', 'Taken branch: PC + sext(offset8)', 'Register jump and RET via R15'],
+    signals: [{ name: 'pc_next_sel[1:0]', desc: 'Four-way source select' }, { name: 'next_pc[15:0]', desc: 'Selected next address' }],
   },
-};
+  {
+    id: 'branch',
+    name: 'Branch Unit',
+    label: 'Branch',
+    rtlFile: 'rtl/control/branch_unit.sv',
+    color: '#bf5b4b',
+    position: [80, 332],
+    description: 'Evaluates nine branch conditions against the stored flags.',
+    details: ['BEQ, BNE, BMI, BPL, BCS, BCC, BVS, BVC, JMP', 'Reserved conditions are never taken', 'Branches read the stored status flags'],
+    signals: [{ name: 'cond[3:0]', desc: 'Condition selector' }, { name: 'taken', desc: 'Branch decision' }],
+  },
+  {
+    id: 'immgen',
+    name: 'Immediate Generator',
+    label: 'ImmGen',
+    rtlFile: 'rtl/control/immediate_generator.sv',
+    color: '#bf5b4b',
+    position: [230, 332],
+    description: 'Sign- or zero-extends the immediate fields used by each instruction format.',
+    details: ['imm4 and offset4 sign-extend', 'MOVI imm8 zero-extends', 'Branch offset8 sign-extends'],
+    signals: [{ name: 'sel[1:0]', desc: 'Extension mode' }, { name: 'extended[15:0]', desc: 'Extended immediate' }],
+  },
+  {
+    id: 'regfile',
+    name: 'Register File',
+    label: 'Registers',
+    rtlFile: 'rtl/registers/register_file_16bit.sv',
+    color: '#148f88',
+    position: [380, 332],
+    description: '16 × 16-bit registers with two asynchronous read ports and one synchronous write port.',
+    details: ['All registers are writable, including R0', 'R14 (SP) and R15 (LR) are software conventions', 'Reset clears all registers'],
+    signals: [{ name: 'read_data_a/b', desc: 'Two asynchronous read values' }, { name: 'write_enable', desc: 'Synchronous write control' }],
+  },
+  {
+    id: 'alu',
+    name: 'Arithmetic Logic Unit',
+    label: 'ALU',
+    rtlFile: 'rtl/alu/alu_16bit.sv',
+    color: '#a96622',
+    position: [530, 332],
+    description: 'Shares one 16-bit adder between ADD and SUB; logic operations use independent gates.',
+    details: ['SUB = A + ~B + 1', 'AND, OR, XOR, NOT bypass the adder', 'Produces Z, N, C, V flags'],
+    signals: [{ name: 'alu_op[2:0]', desc: 'ADD, SUB, AND, OR, XOR, NOT' }, { name: 'result[15:0]', desc: 'ALU output' }],
+  },
+  {
+    id: 'status',
+    name: 'Status Register',
+    label: 'Flags',
+    rtlFile: 'rtl/core/status_register.sv',
+    color: '#bf5b4b',
+    position: [680, 332],
+    description: 'Stores ALU flags on the rising edge when flag_update_enable is asserted.',
+    details: ['Stores Z, N, C, V', 'Updated by ALU ops and ADDI only', 'Branches read the stored values'],
+    signals: [{ name: 'flag_update_enable', desc: 'Synchronous write qualifier' }, { name: 'Z/N/C/V', desc: 'Stored architectural flags' }],
+  },
+  {
+    id: 'dmem',
+    name: 'Data Memory',
+    label: 'D-Mem',
+    rtlFile: 'rtl/memory/data_memory.sv',
+    color: '#7d669f',
+    position: [380, 207],
+    description: 'Separate 65,536 × 16-bit word-addressable memory for LOAD and STORE.',
+    details: ['Combinational read when enabled', 'Synchronous write on the rising edge', 'Reset does not clear program data'],
+    signals: [{ name: 'addr[15:0]', desc: 'Effective word address' }, { name: 'read/write_enable', desc: 'Memory access controls' }],
+  },
+];
+
+const links: Array<{ from: string; to: string; color: string }> = [
+  { from: 'pc', to: 'imem', color: '#456f9d' },
+  { from: 'imem', to: 'decoder', color: '#bf5b4b' },
+  { from: 'decoder', to: 'regfile', color: '#148f88' },
+  { from: 'decoder', to: 'immgen', color: '#bf5b4b' },
+  { from: 'decoder', to: 'branch', color: '#bf5b4b' },
+  { from: 'decoder', to: 'control', color: '#bf5b4b' },
+  { from: 'immgen', to: 'alu', color: '#a96622' },
+  { from: 'regfile', to: 'alu', color: '#148f88' },
+  { from: 'alu', to: 'regfile', color: '#a96622' },
+  { from: 'alu', to: 'status', color: '#bf5b4b' },
+  { from: 'alu', to: 'dmem', color: '#7d669f' },
+  { from: 'dmem', to: 'regfile', color: '#7d669f' },
+  { from: 'branch', to: 'nextpc', color: '#bf5b4b' },
+  { from: 'control', to: 'nextpc', color: '#bf5b4b' },
+  { from: 'control', to: 'alu', color: '#a96622' },
+  { from: 'control', to: 'regfile', color: '#148f88' },
+  { from: 'control', to: 'dmem', color: '#7d669f' },
+  { from: 'nextpc', to: 'pc', color: '#bf5b4b' },
+  { from: 'regfile', to: 'nextpc', color: '#148f88' },
+];
 
 export const Architecture: React.FC = () => {
-  const [exploded, setExploded] = useState(true);
-  const [highlightedComponent, setHighlightedComponent] = useState<string | null>(null);
-  const [selectedComponent, setSelectedComponent] = useState<string | null>(null);
-  const [cameraPosition, setCameraPosition] = useState<[number, number, number]>([0, 3.5, 11]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [showConnections, setShowConnections] = useState(true);
+  const selected = parts.find((part) => part.id === selectedId) ?? null;
+  const positions = useMemo(() => new Map(parts.map((part) => [part.id, part.position])), []);
 
-  const handleExplode = useCallback(() => {
-    setExploded((prev) => !prev);
-  }, []);
-
-  const handleComponentClick = useCallback((id: string) => {
-    setSelectedComponent(id);
-    setExploded(true);
-    const comp = components.find((c) => c.id === id);
-    if (comp) {
-      const [x, y, z] = comp.pos;
-      setCameraPosition([x * 0.7, y * 0.7 + 2.5, z * 0.7 + 7]);
+  const selectPart = (id: string) => setSelectedId((current) => current === id ? null : id);
+  const onKeyDown = (event: React.KeyboardEvent<SVGGElement>, id: string) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      selectPart(id);
     }
-  }, []);
-
-  const handleComponentHover = useCallback((id: string | null) => {
-    setHighlightedComponent(id);
-  }, []);
-
-  const handleResetView = useCallback(() => {
-    setCameraPosition([0, 3.5, 11]);
-    setSelectedComponent(null);
-    setExploded(true);
-  }, []);
-
-  const detail = selectedComponent ? componentDetails[selectedComponent] : null;
+  };
 
   return (
-    <section id="architecture" className="py-20 lg:py-32 bg-bg-elevated">
+    <section id="architecture" className="bg-bg-elevated py-20 lg:py-32">
       <Container size="xl">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: motionTokens.distance.md }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-100px' }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: motionTokens.duration.slow, ease: motionTokens.easing.smooth }}
           className="mb-12"
         >
+          <div className="section-kicker mb-4">The actual RTL, made legible</div>
           <Heading level={2} className="mb-4">Architecture Explorer</Heading>
           <Text size="lg" color="muted" className="max-w-3xl">
-            Explore the 11 implemented RTL blocks of DUSTIN-16 in 3D. Select any component to focus
-            the camera, highlight its incoming and outgoing connections, and inspect its SystemVerilog interface.
+            Follow the implemented blocks from the program counter through decode, execution, memory, and writeback.
+            Select any block to inspect its real SystemVerilog module and interface signals.
           </Text>
         </motion.div>
 
-        <div className="grid lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-7 relative rounded-2xl border border-border/60 bg-bg/50 overflow-hidden" style={{ height: '65vh', minHeight: '460px' }}>
-            <CanvasWrapper>
-              <Canvas
-                camera={{ position: cameraPosition, fov: 45 }}
-                gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
-                shadows
-              >
-                <PerspectiveCamera makeDefault fov={45} position={[0, 3.5, 11]} />
-                <OrbitControls
-                  enablePan={true}
-                  enableZoom={true}
-                  enableRotate={true}
-                  minDistance={4}
-                  maxDistance={25}
-                  target={[0, 1, 0]}
-                />
-                <ArchitectureScene
-                  exploded={exploded}
-                  highlightedComponent={highlightedComponent}
-                  selectedComponent={selectedComponent}
-                  onComponentClick={handleComponentClick}
-                  onComponentHover={handleComponentHover}
-                  cameraPosition={cameraPosition}
-                />
-              </Canvas>
-            </CanvasWrapper>
-
-            <div className="absolute bottom-4 left-4 right-4 flex flex-col sm:flex-row items-center justify-between gap-4 pointer-events-none">
-              <div className="pointer-events-auto flex items-center gap-2 flex-wrap">
-                <Button variant={exploded ? 'secondary' : 'primary'} size="sm" onClick={handleExplode}>
-                  <Icon name={exploded ? 'cpu' : 'expand'} size={16} />
-                  {exploded ? 'Collapse' : 'Explode'}
-                </Button>
-                <Button variant="ghost" size="sm" onClick={handleResetView}>
-                  <Icon name="reset" size={16} />
-                  Reset View
-                </Button>
+        <div className="grid min-w-0 items-start gap-6 lg:grid-cols-12">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-border bg-bg-card p-3 shadow-lift lg:col-span-8 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 px-1">
+              <div className="flex items-center gap-2 text-xs font-mono font-semibold tracking-wider text-fg-muted">
+                <span className="h-2 w-2 rounded-full bg-accent" />
+                11 IMPLEMENTED RTL BLOCKS
               </div>
+              <Button variant="secondary" size="sm" onClick={() => setShowConnections((value) => !value)} aria-pressed={showConnections}>
+                <Icon name="share" size={15} />
+                {showConnections ? 'Hide signal paths' : 'Show signal paths'}
+              </Button>
+            </div>
+            <svg
+              viewBox="0 0 760 410"
+              role="group"
+              aria-label="Interactive diagram of DUSTIN-16 processor modules and signal paths"
+              className="architecture-diagram pixel-diagram h-auto w-full overflow-visible"
+            >
+              <defs>
+                <marker id="architecture-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+                  <path d="M0,0 L0,6 L7,3 z" fill="#7c8294" />
+                </marker>
+                <pattern id="architecture-grid" width="22" height="22" patternUnits="userSpaceOnUse">
+                  <rect x="1" y="1" width="2" height="2" fill="#d5ccba" />
+                </pattern>
+              </defs>
+              <rect x="0" y="0" width="760" height="410" fill="#f8f3e8" />
+              <rect x="0" y="0" width="760" height="410" fill="url(#architecture-grid)" />
 
-              <div className="pointer-events-auto flex items-center gap-2 sm:ml-auto flex-wrap">
-                <Badge variant={exploded ? 'accent' : 'default'} size="sm">
-                  {exploded ? 'Exploded' : 'Collapsed'}
-                </Badge>
-                <Badge variant="info" size="sm">11 RTL Blocks</Badge>
-              </div>
+              {showConnections && links.map((link, index) => {
+                const from = positions.get(link.from);
+                const to = positions.get(link.to);
+                if (!from || !to) return null;
+                const [x1, y1] = from;
+                const [x2, y2] = to;
+                const midX = (x1 + x2) / 2;
+                const lane = y1 === y2 ? (index % 2 ? y1 - 14 : y1 + 14) : midX;
+                const isActive = [selectedId, hoveredId].some((id) => id === link.from || id === link.to);
+                return (
+                  <path
+                    key={`${link.from}-${link.to}`}
+                    d={y1 === y2
+                      ? `M ${x1} ${y1} H ${midX} V ${lane} H ${x2} V ${y2}`
+                      : `M ${x1} ${y1} H ${lane} V ${y2} H ${x2}`}
+                    fill="none"
+                    stroke={isActive ? link.color : '#a6a9b2'}
+                    strokeWidth={isActive ? 2.4 : 1.4}
+                    strokeOpacity={isActive ? 0.96 : 0.58}
+                    markerEnd="url(#architecture-arrow)"
+                  />
+                );
+              })}
+
+              <text x="380" y="266" textAnchor="middle" fill="#697087" fontFamily="JetBrains Mono" fontSize="9" fontWeight="700" letterSpacing="1.5">
+                SINGLE-CYCLE · ONE INSTRUCTION PER CLOCK
+              </text>
+
+              {parts.map((part) => {
+                const [x, y] = part.position;
+                const isSelected = selectedId === part.id;
+                const isHighlighted = isSelected || hoveredId === part.id;
+                return (
+                  <g
+                    key={part.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`${part.name}: ${part.description}`}
+                    aria-pressed={isSelected}
+                    onClick={() => selectPart(part.id)}
+                    onKeyDown={(event) => onKeyDown(event, part.id)}
+                    onMouseEnter={() => setHoveredId(part.id)}
+                    onMouseLeave={() => setHoveredId(null)}
+                    className="architecture-node cursor-pointer outline-none"
+                  >
+                    <rect
+                      x={x - 54}
+                      y={y - 25}
+                      width="108"
+                      height="50"
+                      rx="7"
+                      fill={isHighlighted ? '#e5f1eb' : '#fffdf7'}
+                      stroke={part.color}
+                      strokeWidth={isHighlighted ? 2.5 : 1.2}
+                    />
+                    <rect x={x - 40} y={y - 4} width="8" height="8" fill={part.color} />
+                    <text x={x + 2} y={y + 4} textAnchor="middle" fill="#252b49" fontFamily="JetBrains Mono" fontSize="10" fontWeight="700">
+                      {part.label}
+                    </text>
+                    <rect
+                      x={x - 55}
+                      y={y - 26}
+                      width="110"
+                      height="52"
+                      rx="7"
+                      fill="transparent"
+                      stroke="transparent"
+                      className="focus-visible:stroke-accent"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+            <p className="architecture-mobile-hint">
+              Tap a block to inspect its connections, signals, and RTL module.
+            </p>
+            <div className="architecture-block-list mt-4 flex flex-wrap gap-2 px-1" role="group" aria-label="Choose an architecture block">
+              {parts.map((part) => (
+                <button
+                  type="button"
+                  key={part.id}
+                  onClick={() => selectPart(part.id)}
+                  aria-pressed={selectedId === part.id}
+                  className={`min-h-9 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    selectedId === part.id ? 'border-accent bg-accent text-white' : 'border-border bg-bg-elevated text-fg-muted hover:border-accent/50 hover:bg-accent-bg'
+                  }`}
+                >
+                  {part.name}
+                </button>
+              ))}
             </div>
           </div>
 
-          <div className="lg:col-span-5 space-y-6">
+          <div className="min-w-0 lg:col-span-4">
             <Card variant="elevated" padding="lg">
-              {detail ? (
-                <>
-                  <div className="flex items-start justify-between gap-4 mb-4">
+              {selected ? (
+                <div>
+                  <div className="mb-4 flex items-start justify-between gap-3">
                     <div>
-                      <Heading level={3} className="text-accent mb-1">{detail.title}</Heading>
-                      <Code className="text-xs text-fg-subtle">{detail.rtlFile}</Code>
-                      <Text color="muted" size="sm" className="mt-2">{detail.description}</Text>
+                      <div className="mb-1 flex items-center gap-2">
+                        <span className="h-3 w-3 rounded-full" style={{ backgroundColor: selected.color }} />
+                        <Heading level={3}>{selected.name}</Heading>
+                      </div>
+                      <Code className="text-xs">{selected.rtlFile}</Code>
+                      <Text color="muted" size="sm" className="mt-3">{selected.description}</Text>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setSelectedComponent(null);
-                        setCameraPosition([0, 3.5, 11]);
-                      }}
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => setSelectedId(null)} aria-label="Clear selected block">
                       <Icon name="x" size={16} />
                     </Button>
                   </div>
-
-                  <div className="mb-5">
-                    <Heading level={4} className="mb-2 text-fg">Key Details</Heading>
-                    <ul className="space-y-1.5">
-                      {detail.details.map((d, i) => (
-                        <li key={i} className="flex items-center gap-2 text-sm text-fg-muted">
-                          <Icon name="check" size={14} className="text-accent/80 flex-shrink-0" />
-                          {d}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
                   <Separator className="my-4" />
-
-                  <div>
-                    <Heading level={4} className="mb-2 text-fg">Interface Signals</Heading>
-                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                      {detail.signals.map((s, i) => (
-                        <div key={i} className="bg-bg border border-border rounded p-2.5">
-                          <Code className="text-accent text-xs">{s.name}</Code>
-                          <Text color="muted" size="xs" className="mt-1">{s.desc}</Text>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <Heading level={3} className="mb-2">Select a Component</Heading>
-                  <Text color="muted" size="sm" className="mb-5">
-                    Click any component in the 3D view or below to inspect its RTL module, signals, and connections.
-                  </Text>
-                  <div className="grid grid-cols-2 gap-2">
-                    {components.map((c) => (
-                      <Button
-                        key={c.id}
-                        variant="ghost"
-                        size="sm"
-                        className="justify-start h-auto px-3 py-2 text-left"
-                        onClick={() => handleComponentClick(c.id)}
-                      >
-                        <div className="w-3 h-3 rounded flex-shrink-0" style={{ background: c.color }} />
-                        <span className="truncate">{c.name}</span>
-                      </Button>
+                  <Heading level={4} className="mb-2">What it does</Heading>
+                  <ul className="space-y-2">
+                    {selected.details.map((detail) => (
+                      <li key={detail} className="flex gap-2 text-sm text-fg-muted">
+                        <Icon name="check" size={14} className="mt-1 shrink-0 text-success" />
+                        {detail}
+                      </li>
+                    ))}
+                  </ul>
+                  <Heading level={4} className="mb-2 mt-5">Key signals</Heading>
+                  <div className="space-y-2">
+                    {selected.signals.map((signal) => (
+                      <div key={signal.name} className="rounded-xl border border-border bg-bg p-3">
+                        <Code className="text-xs text-accent">{signal.name}</Code>
+                        <Text color="muted" size="xs" className="mt-1">{signal.desc}</Text>
+                      </div>
                     ))}
                   </div>
+                </div>
+              ) : (
+                <>
+                  <div className="mb-4 flex items-center gap-3">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-bg text-accent">
+                      <Icon name="cpu" size={20} />
+                    </span>
+                    <Heading level={3}>Follow a signal</Heading>
+                  </div>
+                  <Text color="muted" size="sm">
+                    Select any block in the map or list. Connections are architectural signals, not pipeline stages.
+                  </Text>
+                  <div className="mt-5 grid grid-cols-2 gap-2">
+                    {[
+                      ['16-bit PC', 'Word address'],
+                      ['Separate I/D-Mem', '65,536 words each'],
+                      ['Single-cycle', 'No pipeline'],
+                      ['11 RTL blocks', 'Implemented'],
+                    ].map(([label, value]) => (
+                      <div key={label} className="rounded-xl border border-border bg-bg p-3">
+                        <div className="font-mono text-xs font-bold text-fg">{label}</div>
+                        <div className="mt-1 text-[11px] text-fg-muted">{value}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <Badge variant="success" className="mt-5">Implemented and verified</Badge>
                 </>
               )}
             </Card>

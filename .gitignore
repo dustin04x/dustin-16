@@ -15,6 +15,10 @@ abc.history
 # Rust build artifacts
 /tools/dustin16-as/target/
 
+# Website build and dependencies
+/website/dist/
+/website/node_modules/
+
 # Editor / OS cruft
 *.swp
 .DS_Store

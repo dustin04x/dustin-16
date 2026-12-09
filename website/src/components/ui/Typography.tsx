@@ -21,7 +21,7 @@ export const Heading = React.forwardRef<HTMLHeadingElement, HeadingProps>(
     return (
       <Component
         ref={ref}
-        className={`${styles[level]} text-fg ${className}`}
+        className={`${styles[level]} font-ui text-fg ${level === 2 ? 'section-heading' : ''} ${className}`}
         {...props}
       >
         {children}
@@ -83,7 +83,7 @@ export const Code = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLEleme
   ({ children, className = '', ...props }, ref) => (
     <code
       ref={ref}
-      className={`font-mono text-sm bg-bg-elevated px-1.5 py-0.5 rounded border border-border ${className}`}
+      className={`font-mono text-sm bg-bg-elevated px-1.5 py-0.5 rounded-sm border border-border ${className}`}
       {...props}
     >
       {children}
@@ -97,7 +97,7 @@ export const Pre = React.forwardRef<HTMLPreElement, React.HTMLAttributes<HTMLPre
   ({ children, className = '', ...props }, ref) => (
     <pre
       ref={ref}
-      className={`font-mono text-sm bg-bg-elevated p-4 rounded-xl border border-border overflow-x-auto ${className}`}
+      className={`font-mono text-sm bg-bg-elevated p-4 rounded-sm border border-border overflow-x-auto ${className}`}
       {...props}
     >
       {children}

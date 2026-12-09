@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
+import { motionTokens } from '../../lib/motion-tokens';
 import { Container } from '../ui/Container';
 import { Heading, Text, Code, Pre, Mono } from '../ui/Typography';
 import { Card } from '../ui/Card';
@@ -51,7 +52,7 @@ export const Verification: React.FC = () => {
     { id: 'comparison', label: 'RTL vs Python Model', icon: 'checkCircle' },
     { id: 'gates', label: 'v1.0.0 Test Gates', icon: 'list' },
     { id: 'ci', label: 'CI Pipeline', icon: 'github' },
-  ];
+  ] as const;
 
   const currentRow = RTL_VS_MODEL_TRACE[traceIdx];
 
@@ -59,10 +60,10 @@ export const Verification: React.FC = () => {
     <section id="verification" className="py-20 lg:py-32 bg-bg-elevated">
       <Container size="xl">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: motionTokens.distance.md }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-100px' }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: motionTokens.duration.slow, ease: motionTokens.easing.smooth }}
           className="mb-12"
         >
           <div className="flex flex-wrap items-center gap-3 mb-4">
@@ -227,14 +228,14 @@ export const Verification: React.FC = () => {
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={verificationGates} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
-                    <XAxis type="number" tick={{ fill: '#a3a398', fontSize: 11 }} />
-                    <YAxis dataKey="layer" type="category" width={130} tick={{ fill: '#a3a398', fontSize: 11 }} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#d7cebb" />
+                    <XAxis type="number" tick={{ fill: '#5d647d', fontSize: 11 }} />
+                    <YAxis dataKey="layer" type="category" width={130} tick={{ fill: '#5d647d', fontSize: 11 }} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: '#141414', borderColor: '#2a2a2a', color: '#f5f5f0' }}
+                      contentStyle={{ backgroundColor: '#fffdf7', borderColor: '#d7cebb', color: '#252b49', borderRadius: 8 }}
                       formatter={(v: unknown) => [`${Number(v).toLocaleString()} checks`, 'Checks']}
                     />
-                    <Bar dataKey="checks" fill="#d4a843" radius={[0, 4, 4, 0]} />
+                    <Bar dataKey="checks" fill="#148f88" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

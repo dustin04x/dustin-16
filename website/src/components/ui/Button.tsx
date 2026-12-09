@@ -10,7 +10,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ children, variant = 'primary', size = 'md', isLoading, className = '', disabled, ...props }, ref) => {
     const baseStyles = `
       inline-flex items-center justify-center gap-2
-      font-ui font-medium rounded-md
+      font-ui font-semibold rounded-lg
       transition-all duration-200 ease-out
       focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50 focus-visible:ring-offset-2 focus-visible:ring-offset-bg
       disabled:opacity-50 disabled:cursor-not-allowed
@@ -19,14 +19,14 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variants = {
       primary: `
-        bg-accent text-bg border border-accent
+        bg-accent text-white border border-accent
         hover:bg-accent-dim hover:border-accent-dim
         active:scale-[0.98]
-        shadow-md hover:shadow-lg
+        shadow-sm hover:shadow-md
       `,
       secondary: `
-        bg-bg-elevated text-fg border border-border
-        hover:bg-bg-card hover:border-fg-subtle/50
+        bg-bg-card text-fg border border-border
+        hover:bg-bg-elevated hover:border-fg-subtle/50
         active:scale-[0.98]
       `,
       ghost: `
@@ -35,8 +35,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         active:scale-[0.98]
       `,
       danger: `
-        bg-red-600 text-white border border-red-600
-        hover:bg-red-700 hover:border-red-700
+        bg-danger text-white border border-danger
+        hover:brightness-110
         active:scale-[0.98]
       `,
     };
@@ -80,10 +80,10 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
       default: 'bg-bg-elevated text-fg-muted border border-border',
       primary: 'bg-accent-bg text-accent border border-accent/30',
       secondary: 'bg-bg-card text-fg border border-border',
-      success: 'bg-green-900/30 text-green-400 border border-green-500/30',
-      warning: 'bg-yellow-900/30 text-yellow-400 border border-yellow-500/30',
-      danger: 'bg-red-900/30 text-red-400 border border-red-500/30',
-      info: 'bg-blue-900/30 text-blue-400 border border-blue-500/30',
+      success: 'bg-success/10 text-success border border-success/35',
+      warning: 'bg-[#f8ecd0] text-[#85591e] border border-[#e7c98f]',
+      danger: 'bg-danger/10 text-danger border border-danger/35',
+      info: 'bg-info/10 text-info border border-info/35',
       accent: 'bg-accent-bg text-accent border border-accent/30',
       ghost: 'bg-transparent text-fg-muted border border-border/50',
     };
@@ -97,7 +97,7 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
     return (
       <span
         ref={ref}
-        className={`${variants[variant]} ${sizes[size]} inline-flex items-center gap-1 font-medium rounded-full ${className}`}
+        className={`${variants[variant]} ${sizes[size]} inline-flex items-center gap-1 font-mono font-bold uppercase tracking-wide rounded-md ${className}`}
         {...props}
       >
         {children}

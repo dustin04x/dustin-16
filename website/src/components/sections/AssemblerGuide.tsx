@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
+import { motionTokens } from '../../lib/motion-tokens';
 import { Container } from '../ui/Container';
 import { Heading, Text, Code, Pre } from '../ui/Typography';
 import { Card } from '../ui/Card';
@@ -87,16 +88,16 @@ export const AssemblerGuide: React.FC = () => {
     { id: 'pipeline', label: 'Two-Pass Pipeline', icon: 'gitBranch' },
     { id: 'interactive', label: 'Live Assembler', icon: 'terminal' },
     { id: 'cli', label: 'CLI & Syntax', icon: 'code' },
-  ];
+  ] as const;
 
   return (
     <section id="assembler" className="py-20 lg:py-32 bg-bg">
       <Container size="xl">
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: motionTokens.distance.md }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-100px' }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: motionTokens.duration.slow, ease: motionTokens.easing.smooth }}
           className="mb-12"
         >
           <Heading level={2} className="mb-4">Two-Pass Rust Assembler (dustin16-as)</Heading>

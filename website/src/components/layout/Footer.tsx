@@ -6,7 +6,7 @@ import { Text } from '../ui/Typography';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="bg-bg-elevated border-t border-border">
+    <footer className="bg-bg-elevated border-t border-border pb-20 xl:pb-0">
       <Container size="lg" className="py-12 lg:py-16">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 lg:gap-12">
           <div className="md:col-span-2">
@@ -55,7 +55,7 @@ export const Footer: React.FC = () => {
           <div>
             <h4 className="font-ui font-semibold text-fg mb-4">Explore</h4>
             <ul className="space-y-2">
-              <li><a href="#architecture" className="text-fg-muted hover:text-fg transition-colors duration-200 text-sm">3D Architecture</a></li>
+              <li><a href="#architecture" className="text-fg-muted hover:text-fg transition-colors duration-200 text-sm">Architecture explorer</a></li>
               <li><a href="#isa" className="text-fg-muted hover:text-fg transition-colors duration-200 text-sm">Instruction Set</a></li>
               <li><a href="#execution" className="text-fg-muted hover:text-fg transition-colors duration-200 text-sm">Execution Lab</a></li>
               <li><a href="#alu" className="text-fg-muted hover:text-fg transition-colors duration-200 text-sm">ALU Playground</a></li>
