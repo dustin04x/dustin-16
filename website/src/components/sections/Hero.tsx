@@ -1,7 +1,10 @@
-import React, { useState, useCallback } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
+import React, { useState, useCallback, useMemo, useEffect } from 'react';
+import { Canvas, useThree, useFrame } from '@react-three/fiber';
+import { OrbitControls, PerspectiveCamera, ContactShadows, Environment, useEnvironment } from '@react-three/drei';
 import { motion, AnimatePresence } from 'framer-motion';
+import * as THREE from 'three';
+import { EffectComposer, RenderPass, UnrealBloomPass } from 'three-stdlib';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Heading, Text } from '../ui/Typography';
 import { Button, Badge } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -87,6 +90,34 @@ const componentInfo: Record<string, { title: string; description: string; detail
   },
 };
 
+const PostProcessing: React.FC = () => {
+  const { gl, scene, camera, size } = useThree();
+  const composerRef = useMemo(() => new EffectComposer(gl), [gl]);
+
+  useEffect(() => {
+    const renderPass = new RenderPass(scene, camera);
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(size.width, size.height), 0.75, 0.5, 0.85);
+    const outputPass = new OutputPass();
+
+    composerRef.addPass(renderPass);
+    composerRef.addPass(bloomPass);
+    composerRef.addPass(outputPass);
+
+    return () => {
+      renderPass.dispose();
+      bloomPass.dispose();
+      outputPass.dispose();
+      composerRef.dispose();
+    };
+  }, [composerRef, scene, camera, size.width, size.height]);
+
+  useFrame((_, delta) => {
+    composerRef.render(delta);
+  }, 1);
+
+  return null;
+};
+
 export const Hero: React.FC = () => {
   const [exploded, setExploded] = useState(false);
   const [flipped, setFlipped] = useState(false);
@@ -135,6 +166,8 @@ export const Hero: React.FC = () => {
 
   const info = selectedComponent ? componentInfo[selectedComponent] : null;
 
+  const envMap = useEnvironment({ preset: 'studio' });
+
   return (
     <section
       id="hero"
@@ -156,8 +189,19 @@ export const Hero: React.FC = () => {
                 shadows
                 onCreated={({ gl }) => {
                   gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                  gl.shadowMap.type = THREE.PCFSoftShadowMap;
+                  gl.outputColorSpace = THREE.SRGBColorSpace;
+                  gl.toneMapping = THREE.ACESFilmicToneMapping;
+                  gl.toneMappingExposure = 1.1;
                 }}
               >
+                <Environment
+                  background={false}
+                  preset="studio"
+                  map={envMap}
+                  environmentIntensity={1.0}
+                  backgroundIntensity={0}
+                />
                 <PerspectiveCamera makeDefault fov={45} position={[0, 3.2, 8.5]} />
                 <OrbitControls
                   enablePan={true}
@@ -170,6 +214,8 @@ export const Hero: React.FC = () => {
                   autoRotate={!exploded && !flipped && !reducedMotion}
                   autoRotateSpeed={0.35}
                   target={[0, 0.4, 0]}
+                  enableDamping
+                  dampingFactor={0.05}
                 />
                 <HeroScene
                   cameraPosition={cameraPosition}
@@ -179,6 +225,16 @@ export const Hero: React.FC = () => {
                   onComponentClick={handleComponentClick}
                   highlightedComponent={highlightedComponent}
                 />
+                <ContactShadows
+                  position={[0, -1.8, 0]}
+                  opacity={0.35}
+                  scale={12}
+                  blur={2}
+                  far={10}
+                  resolution={1024}
+                  color="#000000"
+                />
+                {!reducedMotion && <PostProcessing />}
               </Canvas>
             </CanvasWrapper>
 
